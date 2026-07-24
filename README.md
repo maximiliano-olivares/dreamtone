@@ -3,6 +3,7 @@
 **Hum it. See it. Hear it. Keep it.**
 
 [Launch the live demo](https://maximiliano-olivares.github.io/dreamtone/) ·
+[Watch the 77-second walkthrough](media/dreamtone-walkthrough.mp4) ·
 [Read the product decisions](docs/decisions.md) ·
 [Review the validation evidence](docs/qa.md)
 
@@ -15,6 +16,9 @@ reversible, and portable.
 > regression evidence—not real-user accuracy or a trained-model benchmark.
 
 ![DreamTone seeded synthetic demo entering the melody review flow](media/screenshots/dreamtone-demo.jpg)
+
+The walkthrough includes burned-in captions and is narrated with my verified
+ElevenLabs voice clone. [Download the caption file](media/dreamtone-walkthrough.srt).
 
 ## The problem
 
@@ -151,6 +155,7 @@ Current boundaries:
 - [Product decisions and rejected alternatives](docs/decisions.md)
 - [Verification evidence](docs/qa.md)
 - [75-second walkthrough script](docs/demo-script.md)
+- [Repeatable demo-production guide](docs/demo-production.md)
 - [Third-party acknowledgements](ACKNOWLEDGEMENTS.md)
 
 Built by [Maximiliano Olivares](https://www.linkedin.com/in/maximilianoolivares/),

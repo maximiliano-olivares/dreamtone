@@ -5,6 +5,9 @@
   "description": "A creator-AI prototype that turns a hummed melody into an editable musical sketch.",
   "scripts": {
     "serve": "python3 -m http.server 8900",
+    "demo:record": "node scripts/record-demo.js",
+    "demo:captions": "node scripts/render-caption-overlays.js",
+    "demo:render": "node scripts/render-demo.js",
     "test": "npm --prefix tests test",
     "test:mic": "npm --prefix tests run test:mic",
     "test:all": "npm --prefix tests run test:all"
