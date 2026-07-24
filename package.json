@@ -1,0 +1,13 @@
+{
+  "name": "dreamtone",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A creator-AI prototype that turns a hummed melody into an editable musical sketch.",
+  "scripts": {
+    "serve": "python3 -m http.server 8900",
+    "test": "npm --prefix tests test",
+    "test:mic": "npm --prefix tests run test:mic",
+    "test:all": "npm --prefix tests run test:all"
+  },
+  "license": "UNLICENSED"
+}

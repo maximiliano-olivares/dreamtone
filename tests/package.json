@@ -1,0 +1,19 @@
+{
+  "name": "dreamtone-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Deterministic release contracts and optional microphone diagnostics for DreamTone.",
+  "scripts": {
+    "test": "npm run test:dsp && npm run test:ui && npm run test:fallback",
+    "test:dsp": "node dreamtone.stress.js a",
+    "test:ui": "node dreamtone.smoke.js",
+    "test:fallback": "node dreamtone.stress.js c",
+    "test:mic": "node dreamtone.stress.js b",
+    "test:all": "node dreamtone.stress.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "playwright-core": "1.61.1",
+    "vexflow": "4.2.2"
+  }
+}

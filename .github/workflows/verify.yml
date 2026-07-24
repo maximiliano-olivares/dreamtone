@@ -1,0 +1,47 @@
+name: Verify DreamTone
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Deterministic DSP and browser contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tests/package-lock.json
+
+      - name: Confirm browser runtime
+        run: google-chrome --version
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Install browser-test dependencies
+        run: npm --prefix tests ci
+
+      - name: Run release verification suite
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm test

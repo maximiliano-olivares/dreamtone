@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DreamTone — Prototype</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#131c2e; --panel2:#0f1727; --line:#233047;
+    --text:#e6edf7; --muted:#8ea0ba; --accent:#f5a524; --accent-soft:rgba(245,165,36,.14);
+    --good:#4ade80; --bad:#f87171; --radius:14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--bg); color:var(--text);
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;}
+  body{min-height:100vh; display:flex; flex-direction:column;}
+  .wrap{width:min(1020px,94vw); margin:0 auto; flex:1;}
+  header{padding:42px 0 10px;}
+  .brand{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;}
+  .brand h1{font-size:34px; font-weight:800; letter-spacing:-.5px;}
+  .brand h1 .dot{color:var(--accent);}
+  .tagline{color:var(--muted); font-size:15px;}
+  .steps-nav{display:flex; gap:10px; margin:22px 0 18px; flex-wrap:wrap;}
+  .steps-nav .snav{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted);
+    background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:6px 14px;}
+  .steps-nav .snav b{display:inline-flex; width:20px; height:20px; border-radius:50%;
+    background:var(--line); color:var(--text); align-items:center; justify-content:center; font-size:11px;}
+  .steps-nav .snav.active{border-color:var(--accent); color:var(--text);}
+  .steps-nav .snav.active b{background:var(--accent); color:#1a1206;}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:22px 24px; margin-bottom:20px;}
+  .card h2{font-size:15px; text-transform:uppercase; letter-spacing:.12em; color:var(--muted);
+    margin-bottom:16px; display:flex; align-items:center; gap:10px;}
+  .card h2 .num{display:inline-flex; width:24px; height:24px; border-radius:50%; background:var(--accent);
+    color:#1a1206; align-items:center; justify-content:center; font-size:13px; letter-spacing:0;}
+  .row{display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
+  label.ctl{display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--muted);}
+  select,input[type=range]{accent-color:var(--accent);}
+  select{background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:8px;
+    padding:8px 10px; font-size:14px; font-family:inherit;}
+  button{font-family:inherit; font-size:14px; font-weight:600; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel2); color:var(--text); padding:10px 18px; cursor:pointer; transition:all .15s;}
+  button:hover:not(:disabled){border-color:var(--accent); color:var(--accent);}
+  button:disabled{opacity:.4; cursor:not-allowed;}
+  button.primary{background:var(--accent); color:#1a1206; border-color:var(--accent);}
+  button.primary:hover:not(:disabled){filter:brightness(1.1); color:#1a1206;}
+  button.rec-live{background:var(--bad); border-color:var(--bad); color:#fff; animation:pulse 1s infinite;}
+  @keyframes pulse{50%{filter:brightness(1.25);}}
+  button.toggled{background:var(--accent-soft); border-color:var(--accent); color:var(--accent);}
+  .meter-wrap{flex:1; min-width:180px; display:flex; flex-direction:column; gap:6px;}
+  .meter{height:10px; background:var(--panel2); border:1px solid var(--line); border-radius:6px; overflow:hidden;}
+  .meter>div{height:100%; width:0%; background:linear-gradient(90deg,#4ade80,#f5a524,#f87171); transition:width .06s linear;}
+  .beats{display:flex; gap:8px; align-items:center;}
+  .beats .bdot{width:14px; height:14px; border-radius:50%; background:var(--line); transition:all .08s;}
+  .beats .bdot.on{background:var(--accent); box-shadow:0 0 12px var(--accent); transform:scale(1.25);}
+  .beats .bdot.on.downbeat{background:#fff;}
+  .rec-status{font-size:13px; color:var(--muted); min-width:150px;}
+  .empty{color:var(--muted); font-size:14px; padding:26px 8px; text-align:center; border:1px dashed var(--line);
+    border-radius:10px;}
+  .keybadge{display:inline-flex; align-items:center; gap:8px; background:var(--accent-soft); color:var(--accent);
+    border:1px solid var(--accent); border-radius:999px; padding:5px 14px; font-size:13px; font-weight:700;}
+  .stylebadge{display:inline-flex; align-items:center; gap:8px; background:var(--panel2); color:var(--text);
+    border:1px solid var(--line); border-radius:999px; padding:5px 14px; font-size:13px;}
+  .stylebadge b{color:var(--accent);}
+  .chips{display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 10px;}
+  .chip{display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 14px; border-radius:10px;
+    background:var(--panel2); border:1px solid var(--line); cursor:pointer; transition:all .12s; min-width:64px;}
+  .chip:hover{border-color:var(--accent);}
+  .chip.sel{background:var(--accent-soft); border-color:var(--accent);}
+  .chip .sym{font-size:16px; font-weight:800;}
+  .chip.sel .sym{color:var(--accent);}
+  .chip .pos{font-size:10px; color:var(--muted); letter-spacing:.06em;}
+  .paper{background:#f7f4ec; border-radius:10px; padding:12px 8px 4px; overflow-x:auto; margin-top:6px;}
+  .paper .ph{color:#6b7280; font-size:13px; padding:20px; text-align:center;}
+  canvas#roll{width:100%; height:210px; display:block; border-radius:10px; background:var(--panel2);
+    border:1px solid var(--line); margin-top:14px; cursor:grab; touch-action:none;}
+  .hint{font-size:12px; color:var(--muted); margin-top:6px;}
+  .anatomy{margin-top:16px; background:var(--panel2); border:1px solid var(--line); border-radius:12px;
+    padding:16px 18px;}
+  .anatomy h3{font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.1em; margin-bottom:10px;}
+  .anatomy .spell{font-size:18px; font-weight:700; margin-bottom:12px; min-height:24px;}
+  .anatomy .spell .n{color:var(--accent);}
+  .kbd{position:relative; height:110px; width:min(430px,100%); user-select:none;}
+  .kbd .wk{position:absolute; top:0; bottom:0; background:#e8e6df; border:1px solid #9aa0a6; border-radius:0 0 5px 5px;}
+  .kbd .wk.lit{background:var(--accent);}
+  .kbd .bk{position:absolute; top:0; height:62%; background:#1c2536; border:1px solid #000; border-radius:0 0 4px 4px; z-index:2;}
+  .kbd .bk.lit{background:var(--accent); border-color:var(--accent);}
+  .playrow{gap:10px;}
+  .grp{display:flex; align-items:center; gap:6px; background:var(--panel2); border:1px solid var(--line);
+    border-radius:10px; padding:6px 10px;}
+  .grp .lbl{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-right:2px;}
+  .grp button{padding:5px 10px; font-size:12px; border-radius:7px;}
+  .chk{display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); cursor:pointer;}
+  footer{border-top:1px solid var(--line); margin-top:26px; padding:18px 0 26px; color:var(--muted);
+    font-size:13px; text-align:center;}
+  #toast{position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px); background:#1d2940;
+    border:1px solid var(--line); border-left:4px solid var(--accent); color:var(--text); padding:13px 20px;
+    border-radius:10px; font-size:14px; max-width:480px; opacity:0; pointer-events:none; transition:all .25s;
+    box-shadow:0 10px 30px rgba(0,0,0,.5); z-index:99;}
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  #toast.warn{border-left-color:var(--bad);}
+  .slider-wrap{display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted);}
+  .slider-wrap output{color:var(--text); font-weight:700; min-width:42px;}
+  #liveTrace{width:100%; height:170px; display:block; border-radius:10px; background:var(--panel2);
+    border:1px solid var(--line); margin-top:14px;}
+  button:focus-visible, select:focus-visible, input:focus-visible{
+    outline:3px solid rgba(245,165,36,.58); outline-offset:2px;
+  }
+  .brand .evidence-open{margin-left:auto; padding:7px 13px; font-size:12px;}
+  .source-disclosure{margin-top:12px; padding:10px 12px; border:1px solid var(--line); border-radius:9px;
+    color:var(--muted); background:var(--panel2); font-size:12px; line-height:1.45;}
+  .evidence-panel{position:fixed; z-index:120; top:0; right:0; bottom:0; width:min(440px,94vw);
+    transform:translateX(102%); transition:transform .22s ease; overflow:auto; padding:22px;
+    background:#0f1727; border-left:1px solid var(--line); box-shadow:-20px 0 60px rgba(0,0,0,.5);}
+  .evidence-panel.open{transform:translateX(0);}
+  .evidence-head{display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:18px;}
+  .evidence-head h2{font-size:19px;}
+  .evidence-kicker{display:inline-block; font-size:10px; text-transform:uppercase; letter-spacing:.1em;
+    color:var(--accent); border:1px solid rgba(245,165,36,.45); border-radius:999px; padding:4px 8px; margin-bottom:6px;}
+  .evidence-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;}
+  .evidence-card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px;}
+  .evidence-card span,.evidence-copy,.event-list{font-size:12px; color:var(--muted); line-height:1.5;}
+  .evidence-card b{display:block; color:var(--accent); font-size:19px; margin-top:4px; overflow-wrap:anywhere;}
+  .evidence-copy{margin:0 0 14px;}
+  .event-list{list-style:none; display:grid; gap:7px;}
+  .event-list li{display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding-bottom:6px;}
+  @media (max-width:620px){.brand .evidence-open{margin-left:0}.evidence-grid{grid-template-columns:1fr 1fr}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1 id="prodTitle">DreamTone<span class="dot">.</span></h1>
+      <span class="tagline" id="prodTagline">Hum it. See it. Hear it. Keep it.</span>
+      <button id="evidenceBtn" class="evidence-open" aria-haspopup="dialog">Evidence Lens</button>
+    </div>
+    <div class="steps-nav">
+      <span class="snav active" id="nav1"><b>1</b> Record</span>
+      <span class="snav" id="nav2"><b>2</b> Review melody &amp; chords</span>
+      <span class="snav" id="nav3"><b>3</b> Play &amp; export</span>
+    </div>
+  </header>
+
+  <!-- ─────────── STEP 1 : RECORD ─────────── -->
+  <section class="card" id="step1">
+    <h2><span class="num">1</span> Record your hum</h2>
+    <div class="row" style="margin-bottom:16px;">
+      <label class="ctl">Tempo (BPM)
+        <select id="selBpm"></select>
+      </label>
+      <label class="ctl">Length (bars, 4/4)
+        <select id="selBars">
+          <option value="2">2 bars</option>
+          <option value="4" selected>4 bars</option>
+          <option value="8">8 bars</option>
+        </select>
+      </label>
+      <button class="primary" id="btnRecord">● Record</button>
+      <button id="btnDemo">✨ Try demo melody</button>
+    </div>
+    <div class="row">
+      <div class="beats" id="beatDots">
+        <span class="bdot"></span><span class="bdot"></span><span class="bdot"></span><span class="bdot"></span>
+      </div>
+      <span class="rec-status" id="recStatus">Ready — you’ll get a 1-bar count-in on the click.</span>
+      <div class="meter-wrap"><div class="meter"><div id="meterFill"></div></div></div>
+    </div>
+    <canvas id="liveTrace" width="940" height="170" style="display:none;"></canvas>
+  </section>
+
+  <!-- ─────────── STEP 2 : REVIEW ─────────── -->
+  <section class="card" id="step2">
+    <h2><span class="num">2</span> Review melody &amp; chords</h2>
+    <div id="reviewEmpty" class="empty">Nothing here yet — record a hum above, or press “Try demo melody”.</div>
+    <div id="reviewBody" style="display:none;">
+      <div class="row" style="margin-bottom:4px;">
+        <span class="keybadge" id="keyBadge">—</span>
+        <span class="stylebadge" id="tuneBadge" style="display:none;"></span>
+        <div class="grp" id="pitchModeGrp">
+          <span class="lbl">Pitch</span>
+          <button id="pmMeant" class="toggled" title="Snap wobbly singing to the melody you intended" aria-pressed="true">What I meant</button>
+          <button id="pmSang" title="Literal transcription (tuning-corrected only)" aria-pressed="false">What I sang</button>
+        </div>
+        <span class="stylebadge">Style: <b id="styleName">Pop</b></span>
+        <button id="btnReharm">↻ Reharmonize</button>
+        <div class="slider-wrap" style="margin-left:auto;">
+          Quantize strength
+          <input type="range" id="qStrength" min="0" max="100" value="100" style="width:130px;" aria-label="Quantize strength">
+          <output id="qOut">100%</output>
+        </div>
+      </div>
+      <div class="chips" id="chordChips"></div>
+      <div class="paper" id="staff"><div class="ph">Staff will render here.</div></div>
+      <canvas id="roll" width="940" height="210"></canvas>
+      <div class="hint">Piano-roll: drag a note up or down to change its pitch — the staff and chords update automatically.</div>
+      <div class="anatomy">
+        <h3>Chord anatomy</h3>
+        <div class="spell" id="chordSpell">Click a chord symbol above to see and hear its notes.</div>
+        <div class="kbd" id="kbd"></div>
+      </div>
+      <div class="source-disclosure" id="sourceDisclosure">Evidence disclosure will appear after a recording or demo is processed.</div>
+    </div>
+  </section>
+
+  <!-- ─────────── STEP 3 : PLAY & EXPORT ─────────── -->
+  <section class="card" id="step3">
+    <h2><span class="num">3</span> Play &amp; export</h2>
+    <div class="row playrow">
+      <button class="primary" id="btnPlay" disabled>▶ Play</button>
+      <button id="btnAddChords" style="display:none;">＋ Add chords</button>
+      <div class="grp">
+        <span class="lbl">Melody</span>
+        <select id="selMelInstr"></select>
+        <button id="muteMel" title="Mute melody" aria-label="Mute melody" aria-pressed="false">M</button>
+        <button id="soloMel" title="Solo melody" aria-label="Solo melody" aria-pressed="false">S</button>
+      </div>
+      <div class="grp">
+        <span class="lbl">Chords</span>
+        <select id="selChInstr"></select>
+        <button id="muteCh" title="Mute chords" aria-label="Mute chords" aria-pressed="false">M</button>
+        <button id="soloCh" title="Solo chords" aria-label="Solo chords" aria-pressed="false">S</button>
+      </div>
+      <span id="instrStatus" class="hint" style="display:none;">loading instrument…</span>
+      <label class="chk"><input type="checkbox" id="chkClick"> Metronome</label>
+      <span style="flex:1"></span>
+      <button id="btnMidiMel" disabled>⬇ Melody MIDI</button>
+      <button id="btnMidi" disabled>⬇ Download MIDI</button>
+      <button id="btnXml" disabled>⬇ Download MusicXML</button>
+    </div>
+  </section>
+</div>
+
+<footer id="prodFooter">DreamTone — Prototype · Maximiliano Olivares · 2026</footer>
+<div id="toast"></div>
+
+<aside id="evidencePanel" class="evidence-panel" role="dialog" aria-modal="false" aria-labelledby="evidenceTitle" aria-hidden="true" hidden>
+  <div class="evidence-head">
+    <div><span class="evidence-kicker">PM / Evidence Lens</span><h2 id="evidenceTitle">What DreamTone changed</h2></div>
+    <button id="evidenceClose" aria-label="Close Evidence Lens">Close</button>
+  </div>
+  <div class="evidence-grid">
+    <div class="evidence-card"><span>Source</span><b id="evSource">None</b></div>
+    <div class="evidence-card"><span>Detected notes</span><b id="evNotes">0</b></div>
+    <div class="evidence-card"><span>Intent corrections &gt;40¢</span><b id="evCorrections">0</b></div>
+    <div class="evidence-card"><span>Median confidence</span><b id="evConfidence">—</b></div>
+    <div class="evidence-card"><span>Global tuning adjustment</span><b id="evTuning">—</b></div>
+    <div class="evidence-card"><span>Current harmonic direction</span><b id="evStyle">—</b></div>
+  </div>
+  <p class="evidence-copy"><b>Decision contract:</b> DreamTone preserves a literal tuned melody and an intent-corrected melody. The creator can compare them, reverse individual corrections, reharmonize, and export symbolic output.</p>
+  <p class="evidence-copy"><b>Portfolio disclosure:</b> The built-in demo and automated defect fixtures are synthetic regression evidence—not real-user accuracy or a trained generative-model benchmark.</p>
+  <p class="evidence-copy"><b>Primary validation:</b> first-recording playback without edits. Guardrails: correction burden, octave errors, accompaniment clash, and abandonment.</p>
+  <h3 style="font-size:13px;margin-bottom:10px">Local session events</h3>
+  <ul id="evEvents" class="event-list"><li><span>No events yet</span><span>LOCAL ONLY</span></li></ul>
+</aside>
+
+<script>
+(function(){
+"use strict";
+
+/* ═══════════════════════════ STATE ═══════════════════════════ */
+/* Branding lives in ONE place — these consts drive the <title>, header, and footer. */
+const PRODUCT_NAME = 'DreamTone';
+const PRODUCT_TAGLINE = 'Hum it. See it. Hear it. Keep it.';
+const PRODUCT_SLUG = PRODUCT_NAME.toLowerCase().replace(/\s+/g, '-');
+
+/* Instrument registry: sampled soundfonts (FluidR3_GM per-note mp3s, lazy-loaded)
+   plus the original synth voices as explicit "Synth" options AND as silent fallback. */
+const SOUNDFONT_BASE = 'https://cdn.jsdelivr.net/gh/gleitz/midi-js-soundfonts@gh-pages/FluidR3_GM/';
+const INSTRUMENTS = [
+  {id:'grand',   name:'Grand Piano',   sf:'acoustic_grand_piano',  synth:'piano',  prog:0,  release:0.30},
+  {id:'rhodes',  name:'Rhodes',        sf:'electric_piano_1',      synth:'epiano', prog:4,  release:0.35},
+  {id:'epfm',    name:'E-Piano FM',    sf:'electric_piano_2',      synth:'epiano', prog:5,  release:0.35},
+  {id:'warmpad', name:'Warm Pad',      sf:'pad_2_warm',            synth:'pad',    prog:89, release:0.60},
+  {id:'nylon',   name:'Nylon Guitar',  sf:'acoustic_guitar_nylon', synth:'guitar', prog:24, release:0.25},
+  {id:'syn-piano', name:'Synth Piano',   sf:null, synth:'piano',  prog:0,  release:0.20},
+  {id:'syn-ep',    name:'Synth E-Piano', sf:null, synth:'epiano', prog:4,  release:0.20},
+  {id:'syn-pad',   name:'Synth Pad',     sf:null, synth:'pad',    prog:89, release:0.50},
+  {id:'syn-gtr',   name:'Synth Guitar',  sf:null, synth:'guitar', prog:24, release:0.20},
+  {id:'syn-lead',  name:'Synth Lead',    sf:null, synth:'lead',   prog:80, release:0.15},
+];
+const instrById = id => INSTRUMENTS.find(i=>i.id===id) || INSTRUMENTS[0];
+
+const STYLES = [
+  {id:'pop',    name:'Pop',     desc:'triads, I–V–vi–IV bias'},
+  {id:'ballad', name:'Ballad',  desc:'sus/7ths, slow harmonic rhythm, arpeggiated'},
+  {id:'jazz',   name:'Jazz-ish',desc:'7ths everywhere, ii–V bias'},
+  {id:'lofi',   name:'Lo-fi',   desc:'add9s, soft voicings'},
+];
+const state = {
+  bpm: 90, bars: 4, styleIdx: 0, qStrength: 100,
+  rawNotes: [],       // active view of vnotes: [{start(beats,float), dur, midi}] pre-quantize
+  vnotes: [],         // canonical per-note records from the intent pipeline:
+                      // {start, dur, midiF(float, tuning-corrected), chroma(int), intent(int),
+                      //  conf, octLow, movedCents, override}
+  notes: [],          // quantized per strength slider (playback + piano-roll) [{start,dur,midi,ref}]
+  snapped: [],        // fully snapped to 16th grid (staff, harmony, export)
+  key: null,          // {tonicPc, mode, name, fifths, useFlats, vexKey}
+  chords: [],         // [{start,dur (beats), rootPc, quality, symbol, degree, tones:[midi]}]
+  haveData: false,
+  selChord: -1,
+  pitchMode: 'meant', // 'meant' (intent-snapped, default) | 'sang' (literal, tuning-corrected only)
+  tuning: null,       // {offsetCents, driftCents} from the adaptive tuner
+  chordsOn: false,    // chords stay silent until "Add chords" is pressed (remembered per session)
+  sourceType: 'None',
+};
+
+const NAMES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const NAMES_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
+const sessionEvents = [];
+function track(name, detail){
+  sessionEvents.push({name, detail:detail||'', at:new Date().toISOString()});
+  if (sessionEvents.length > 40) sessionEvents.shift();
+}
+function median(values){
+  if (!values.length) return null;
+  const sorted = values.slice().sort((a,b)=>a-b);
+  const mid = Math.floor(sorted.length/2);
+  return sorted.length%2 ? sorted[mid] : (sorted[mid-1]+sorted[mid])/2;
+}
+function updateEvidence(){
+  const put=(id,value)=>{const el=$(id); if(el) el.textContent=value;};
+  const corrections=state.vnotes.filter(n=>n.movedCents>40&&!n.override).length;
+  const conf=median(state.vnotes.map(n=>n.conf).filter(Number.isFinite));
+  put('evSource',state.sourceType);
+  put('evNotes',state.vnotes.length);
+  put('evCorrections',corrections);
+  put('evConfidence',conf==null?'—':Math.round(conf*100)+'%');
+  put('evTuning',state.tuning?((state.tuning.offsetCents>0?'+':'')+state.tuning.offsetCents+'¢'):'—');
+  put('evStyle',state.haveData?STYLES[state.styleIdx].name:'—');
+  const counts={}; sessionEvents.forEach(e=>{counts[e.name]=(counts[e.name]||0)+1;});
+  const rows=Object.entries(counts).slice(-8).reverse();
+  $('evEvents').innerHTML=rows.length?rows.map(([name,count])=>
+    '<li><span>'+name.replace(/_/g,' ')+'</span><span>'+count+'</span></li>'
+  ).join(''):'<li><span>No events yet</span><span>LOCAL ONLY</span></li>';
+}
+function updateDisclosure(){
+  if (!state.haveData) return;
+  const corrections=state.vnotes.filter(n=>n.movedCents>40&&!n.override).length;
+  $('sourceDisclosure').textContent=state.sourceType==='Synthetic demo'
+    ? 'SYNTHETIC demo: deterministic notes exercise the complete product path. This is not model-performance or real-user evidence.'
+    : 'LOCAL recording: audio stays in this browser session. '+corrections+' intent correction'+(corrections===1?'':'s')+' moved more than 40¢; compare “What I sang” and reverse any note you disagree with.';
+}
+
+/* ═══════════════════════════ TOAST ═══════════════════════════ */
+let toastTimer = 0;
+function toast(msg, warn){
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'show' + (warn ? ' warn' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.className=''; }, 4500);
+}
+
+/* ═══════════════════════════ AUDIO CORE ═══════════════════════════ */
+const audio = {ctx:null, master:null, melBus:null, chBus:null, active:[], stopTimer:0, playing:false};
+function ensureCtx(){
+  if (!audio.ctx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try{
+      const ctx = new AC();
+      audio.ctx = ctx;
+      // master bus → gentle compressor → out
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 4;
+      comp.connect(ctx.destination);
+      const master = ctx.createGain(); master.gain.value = 0.9;
+      master.connect(comp);
+      // subtle synthetic reverb: procedurally generated decaying-noise IR (no external file)
+      try{
+        const sr = ctx.sampleRate, len = Math.floor(sr*1.6);
+        const ir = ctx.createBuffer(2, len, sr);
+        for (let chn=0; chn<2; chn++){
+          const d = ir.getChannelData(chn);
+          let lp = 0;
+          for (let i=0;i<len;i++){
+            const w = (Math.random()*2-1) * Math.exp(-3.2*i/len);
+            lp = lp*0.62 + w*0.38;              // one-pole smoothing = darker tail
+            d[i] = lp;
+          }
+        }
+        const conv = ctx.createConvolver(); conv.buffer = ir;
+        const wet = ctx.createGain(); wet.gain.value = 0.16;
+        master.connect(conv); conv.connect(wet); wet.connect(comp);
+      }catch(e){}
+      // track buses: chords sit ≈ -8 dB under the melody
+      const melBus = ctx.createGain(); melBus.gain.value = 1.0;  melBus.connect(master);
+      const chBus  = ctx.createGain(); chBus.gain.value  = 0.40; chBus.connect(master);
+      audio.master = master; audio.melBus = melBus; audio.chBus = chBus;
+    }catch(e){ return null; }
+  }
+  return audio.ctx;
+}
+function keep(node){ audio.active.push(node); return node; }
+function killAll(){
+  audio.active.forEach(n=>{ try{ n.stop(); }catch(e){} try{ n.disconnect(); }catch(e){} });
+  audio.active = [];
+}
+
+/* Basic melody voice: triangle + sine blend (synth-lead + melody fallback) */
+function playMelNote(midi, t, dur, gain, bus){
+  const ctx = audio.ctx, f = 440*Math.pow(2,(midi-69)/12);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(gain, t+0.015);
+  g.gain.setValueAtTime(gain, Math.max(t+0.015, t+dur-0.05));
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur+0.05);
+  const lp = ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 3200;
+  const o1 = ctx.createOscillator(); o1.type='triangle'; o1.frequency.value=f;
+  const o2 = ctx.createOscillator(); o2.type='sine'; o2.frequency.value=f;
+  const g2 = ctx.createGain(); g2.gain.value = 0.5;
+  o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(bus || audio.melBus);
+  o1.start(t); o2.start(t); o1.stop(t+dur+0.1); o2.stop(t+dur+0.1);
+  keep(o1); keep(o2);
+}
+
+/* Chord instruments (synth voices — also the offline fallback for sampled instruments) */
+function playChordTone(instr, midi, t, dur, gain, bus){
+  const ctx = audio.ctx, f = 440*Math.pow(2,(midi-69)/12);
+  const out = ctx.createGain(); out.connect(bus || audio.chBus);
+  if (instr === 'piano'){
+    // 2 oscillators + lowpass + decay
+    const o1 = ctx.createOscillator(); o1.type='triangle'; o1.frequency.value=f;
+    const o2 = ctx.createOscillator(); o2.type='sawtooth'; o2.frequency.value=f; o2.detune.value=4;
+    const og2 = ctx.createGain(); og2.gain.value=0.35;
+    const lp = ctx.createBiquadFilter(); lp.type='lowpass';
+    lp.frequency.setValueAtTime(Math.min(9000, f*7), t);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(300, f*1.6), t+Math.min(1.4,dur));
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.linearRampToValueAtTime(gain, t+0.008);
+    out.gain.exponentialRampToValueAtTime(gain*0.25, t+Math.min(1.2,dur*0.8));
+    out.gain.exponentialRampToValueAtTime(0.0001, t+dur+0.15);
+    o1.connect(lp); o2.connect(og2); og2.connect(lp); lp.connect(out);
+    o1.start(t); o2.start(t); o1.stop(t+dur+0.2); o2.stop(t+dur+0.2);
+    keep(o1); keep(o2);
+  } else if (instr === 'epiano'){
+    // sine + tremolo
+    const o = ctx.createOscillator(); o.type='sine'; o.frequency.value=f;
+    const o2 = ctx.createOscillator(); o2.type='sine'; o2.frequency.value=f*2;
+    const og2 = ctx.createGain(); og2.gain.value = 0.18;
+    const trem = ctx.createGain(); trem.gain.value = 1;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 4.6;
+    const lfoG = ctx.createGain(); lfoG.gain.value = 0.32;
+    lfo.connect(lfoG); lfoG.connect(trem.gain);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.linearRampToValueAtTime(gain, t+0.012);
+    out.gain.exponentialRampToValueAtTime(gain*0.4, t+Math.min(1.5,dur));
+    out.gain.exponentialRampToValueAtTime(0.0001, t+dur+0.2);
+    o.connect(trem); o2.connect(og2); og2.connect(trem); trem.connect(out);
+    o.start(t); o2.start(t); lfo.start(t);
+    o.stop(t+dur+0.25); o2.stop(t+dur+0.25); lfo.stop(t+dur+0.25);
+    keep(o); keep(o2); keep(lfo);
+  } else if (instr === 'pad'){
+    // sawtooth + slow attack + filter
+    const o1 = ctx.createOscillator(); o1.type='sawtooth'; o1.frequency.value=f; o1.detune.value=-6;
+    const o2 = ctx.createOscillator(); o2.type='sawtooth'; o2.frequency.value=f; o2.detune.value=6;
+    const lp = ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 900; lp.Q.value = 0.7;
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.linearRampToValueAtTime(gain*0.8, t+Math.min(0.45, dur*0.5));
+    out.gain.setValueAtTime(gain*0.8, Math.max(t+0.45, t+dur-0.3));
+    out.gain.exponentialRampToValueAtTime(0.0001, t+dur+0.5);
+    o1.connect(lp); o2.connect(lp); lp.connect(out);
+    o1.start(t); o2.start(t); o1.stop(t+dur+0.6); o2.stop(t+dur+0.6);
+    keep(o1); keep(o2);
+  } else { // guitar-ish: plucky short decay
+    const o = ctx.createOscillator(); o.type='sawtooth'; o.frequency.value=f;
+    const lp = ctx.createBiquadFilter(); lp.type='lowpass'; lp.Q.value = 1.2;
+    lp.frequency.setValueAtTime(Math.min(6000, f*8), t);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(250, f*1.2), t+0.5);
+    const d = Math.min(dur, 1.3);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.linearRampToValueAtTime(gain*1.1, t+0.006);
+    out.gain.exponentialRampToValueAtTime(0.0001, t+d);
+    o.connect(lp); lp.connect(out);
+    o.start(t); o.stop(t+d+0.05);
+    keep(o);
+  }
+}
+/* ═══════════════ SAMPLED INSTRUMENTS (lazy-loaded FluidR3_GM per-note mp3s) ═══════════════ */
+/* The gleitz gh-pages repo names per-note files with FLAT spellings (Bb4.mp3, Db3.mp3 …).
+   We request the flat name first and, as insurance against spelling drift, retry the
+   sharp spelling (URL-encoded — a raw '#' would be read as a URL fragment) before
+   giving up and silently falling back to the synth voice. */
+const SAMPLE_FLATS = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+function sampleName(midi){ return SAMPLE_FLATS[((midi%12)+12)%12] + (Math.floor(midi/12)-1); }
+function sampleNameSharp(midi){ return NAMES_SHARP[((midi%12)+12)%12] + (Math.floor(midi/12)-1); }
+const sampler = {cache:new Map(), pending:new Map(), fontFails:new Map(), disabled:new Set()};
+function sampleKey(sf, midi){ return sf + '/' + sampleName(midi); }
+function fetchDecode(ctx, url){
+  return Promise.race([
+    fetch(url)
+      .then(r=>{ if (!r.ok) throw new Error('http ' + r.status); return r.arrayBuffer(); })
+      .then(ab=>new Promise((res, rej)=>ctx.decodeAudioData(ab, res, rej))),
+    new Promise((_, rej)=>setTimeout(()=>rej(new Error('timeout')), 4000)),
+  ]);
+}
+function loadSample(sf, midi){
+  const key = sampleKey(sf, midi);
+  if (sampler.cache.has(key)) return Promise.resolve(sampler.cache.get(key));
+  if (sampler.pending.has(key)) return sampler.pending.get(key);
+  if (sampler.disabled.has(sf)) return Promise.resolve(null);
+  const ctx = ensureCtx();
+  if (!ctx || !window.fetch) return Promise.resolve(null);
+  const flat = sampleName(midi), sharp = sampleNameSharp(midi);
+  const base = SOUNDFONT_BASE + sf + '-mp3/';
+  const p = fetchDecode(ctx, base + encodeURIComponent(flat) + '.mp3')
+    .catch(err=>{
+      if (sharp !== flat) return fetchDecode(ctx, base + encodeURIComponent(sharp) + '.mp3');
+      throw err;
+    })
+    .then(buf=>{ sampler.cache.set(key, buf); return buf; })
+    .catch(()=>{
+      // silent fallback: this note plays on the synth voice instead; after repeated
+      // failures stop trying the font entirely (offline / CDN blocked)
+      sampler.cache.set(key, null);
+      const n = (sampler.fontFails.get(sf) || 0) + 1;
+      sampler.fontFails.set(sf, n);
+      if (n >= 3) sampler.disabled.add(sf);
+      return null;
+    })
+    .finally(()=>sampler.pending.delete(key));
+  sampler.pending.set(key, p);
+  return p;
+}
+function getSample(sf, midi){ return sf ? (sampler.cache.get(sampleKey(sf, midi)) || null) : null; }
+function neededSamples(){
+  const uniq = new Map();
+  const mi = instrById($('selMelInstr').value), ci = instrById($('selChInstr').value);
+  if (mi.sf) state.notes.forEach(n=>uniq.set(mi.sf+'/'+n.midi, [mi.sf, n.midi]));
+  if (ci.sf) state.chords.forEach(c=>c.tones.forEach(t=>uniq.set(ci.sf+'/'+t, [ci.sf, t])));
+  return [...uniq.values()];
+}
+function preloadSamples(){
+  const need = neededSamples().filter(([sf,m])=>!sampler.cache.has(sampleKey(sf,m)));
+  if (!need.length) return Promise.resolve();
+  const st = $('instrStatus'); st.style.display = '';
+  return Promise.all(need.map(([sf,m])=>loadSample(sf,m)))
+    .finally(()=>{ st.style.display = 'none'; });
+}
+/* Unified note player: sampled when the buffer is cached, synth fallback otherwise. */
+function playNote(track, instr, midi, t, dur, gain, opts){
+  const ctx = audio.ctx;
+  const bus = track==='mel' ? audio.melBus : audio.chBus;
+  const buf = getSample(instr.sf, midi);
+  const attack = (opts && opts.attack) || 0.008;
+  if (buf){
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gain, t+attack);
+    g.gain.setValueAtTime(gain, Math.max(t+attack, t+dur));
+    g.gain.linearRampToValueAtTime(0.0001, t+dur+instr.release);
+    src.connect(g); g.connect(bus);
+    src.start(t); src.stop(t+dur+instr.release+0.05);
+    keep(src);
+    return;
+  }
+  // synth fallback — never break playback (gain rescaled to synth loudness)
+  if (instr.synth === 'lead') playMelNote(midi, t, dur, gain*0.18, bus);
+  else playChordTone(instr.synth, midi, t, dur, gain*0.16, bus);
+}
+/* Chord bed: soft attack + slight strum stagger; gentle arpeggiation in Ballad/Lo-fi. */
+function scheduleChord(chord, t, durSec, instr, style, spb){
+  const tones = chord.tones.slice().sort((a,b)=>a-b);
+  const gain = style.id==='lofi' ? 0.42 : 0.55;
+  if (style.id === 'ballad'){
+    // bass lands on the beat, upper voices arpeggiate up in 8ths, all ring out
+    tones.forEach((m,i)=>{
+      const at = t + (i===0 ? 0 : i*(spb/2));
+      if (at < t + durSec) playNote('ch', instr, m, at, Math.max(0.3, durSec-(at-t)), gain, {attack:0.02});
+    });
+  } else if (style.id === 'lofi'){
+    // slow, gentle roll
+    tones.forEach((m,i)=>playNote('ch', instr, m, t+i*0.065, Math.max(0.3, durSec-i*0.065), gain, {attack:0.03}));
+  } else {
+    // block chord with 14 ms strum stagger + softer attack than the melody
+    tones.forEach((m,i)=>playNote('ch', instr, m, t+i*0.014, durSec*0.95, gain, {attack:0.02}));
+  }
+}
+function click(t, accent){
+  const ctx = audio.ctx;
+  const o = ctx.createOscillator(); o.type='square';
+  o.frequency.value = accent ? 1660 : 1100;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(accent?0.25:0.14, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+0.045);
+  o.connect(g); g.connect(audio.master);
+  o.start(t); o.stop(t+0.06);
+  keep(o);
+}
+
+/* ═══════════════════════════ PITCH DETECTION (YIN) ═══════════════════════════ */
+function decimate(buf, factor){
+  if (factor <= 1) return buf;
+  const out = new Float32Array(Math.floor(buf.length/factor));
+  for (let i=0;i<out.length;i++){
+    let s = 0;
+    const base = i*factor;
+    for (let k=0;k<factor;k++) s += buf[base+k];
+    out[i] = s/factor;
+  }
+  return out;
+}
+/* YIN on a single frame. Returns {freq, conf} (conf = 1 - CMND minimum). */
+function yinFrame(frame, sr, tauMin, tauMax){
+  const N = Math.floor(frame.length/2);
+  tauMax = Math.min(tauMax, N-1);
+  const d = new Float32Array(tauMax+1);
+  for (let tau=tauMin; tau<=tauMax; tau++){
+    let sum = 0;
+    for (let i=0;i<N;i++){ const del = frame[i]-frame[i+tau]; sum += del*del; }
+    d[tau] = sum;
+  }
+  // cumulative mean normalized difference
+  const cmnd = new Float32Array(tauMax+1);
+  let run = 0;
+  for (let tau=tauMin; tau<=tauMax; tau++){
+    run += d[tau];
+    cmnd[tau] = run>0 ? d[tau]*( (tau-tauMin+1) / run ) : 1;
+  }
+  const THRESH = 0.16;
+  let tau = -1;
+  for (let t=tauMin+1; t<=tauMax; t++){
+    if (cmnd[t] < THRESH){
+      while (t+1<=tauMax && cmnd[t+1] < cmnd[t]) t++;
+      tau = t; break;
+    }
+  }
+  if (tau < 0){ // fall back to global min
+    let best = tauMin, bv = Infinity;
+    for (let t=tauMin+1; t<=tauMax; t++) if (cmnd[t] < bv){ bv = cmnd[t]; best = t; }
+    tau = best;
+  }
+  // parabolic interpolation
+  let betterTau = tau;
+  if (tau>tauMin && tau<tauMax){
+    const s0=cmnd[tau-1], s1=cmnd[tau], s2=cmnd[tau+1];
+    const denom = 2*(2*s1-s2-s0);
+    if (Math.abs(denom) > 1e-12) betterTau = tau + (s2-s0)/denom;
+  }
+  // subharmonic (octave-low) error cue: if the CMND is ALSO fairly low at half the
+  // chosen period, the "real" period may be tau/2 — i.e. the detected pitch could be
+  // an octave below what was sung (vocal fry / creak). Reported for the intent HMM.
+  const halfTau = Math.round(tau/2);
+  const half = (halfTau >= tauMin && halfTau <= tauMax) ? cmnd[halfTau] : 9;
+  return {freq: sr/betterTau, conf: 1-cmnd[tau], half};
+}
+const freqToMidi = f => 69 + 12*Math.log2(f/440);
+/* Frame-based track: returns [{t, midi(NaN if unvoiced), rms, half}] */
+function detectPitchTrack(buffer, sr){
+  const factor = Math.max(1, Math.round(sr/11025));
+  const dsr = sr/factor;
+  const buf = decimate(buffer, factor);
+  const WIN = 1024, HOP = 256;
+  const tauMin = Math.max(4, Math.floor(dsr/1050));   // up to ~C6
+  const tauMax = Math.floor(dsr/65);                  // down to ~C2
+  // global RMS for adaptive gate (0.28× — sung words dip much lower than hums
+  // on voiced consonants, so the gate sits a little under the hum tuning)
+  let g = 0; for (let i=0;i<buf.length;i+=8) g += buf[i]*buf[i];
+  const globalRms = Math.sqrt(g/Math.max(1,buf.length/8));
+  const gate = Math.max(0.006, globalRms*0.28);
+  const track = [];
+  for (let p=0; p+WIN<=buf.length; p+=HOP){
+    const frame = buf.subarray(p, p+WIN);
+    let e = 0; for (let i=0;i<WIN;i+=4) e += frame[i]*frame[i];
+    const rms = Math.sqrt(e/(WIN/4));
+    // short RMS (central 256 samples ≈ one hop): the 85 ms analysis window smears
+    // fast "la-la" articulation dips flat — re-articulation detection needs this
+    // finer envelope, while the long rms stays for the voicing gate.
+    let es = 0; const c0 = (WIN>>1) - 128;
+    for (let i=c0; i<c0+256; i+=2) es += frame[i]*frame[i];
+    const rmsS = Math.sqrt(es/128);
+    let midi = NaN, half = 9;
+    if (rms > gate){
+      const r = yinFrame(frame, dsr, tauMin, tauMax);
+      if (r.conf > 0.55 && r.freq > 60 && r.freq < 1100){ midi = freqToMidi(r.freq); half = r.half; }
+    }
+    track.push({t: (p+WIN/2)/dsr, midi, rms, rmsS, half});
+  }
+  // median filter (width 5) over voiced values
+  const med = track.map((fr,i)=>{
+    if (isNaN(fr.midi)) return NaN;
+    const win = [];
+    for (let k=-2;k<=2;k++){
+      const j = i+k;
+      if (j>=0 && j<track.length && !isNaN(track[j].midi)) win.push(track[j].midi);
+    }
+    win.sort((a,b)=>a-b);
+    return win[Math.floor(win.length/2)];
+  });
+  return track.map((fr,i)=>({t:fr.t, midi:med[i], rms:fr.rms, rmsS:fr.rmsS, half:fr.half}));
+}
+/* ═══════ ADAPTIVE TUNING: global offset + slow drift — frame level, BEFORE any rounding ═══════
+   1. Global offset: circular mean of every voiced frame's cents deviation from its
+      nearest semitone. Someone singing consistently 50¢ flat lands ON pitch.
+   2. Slow drift: EMA of the residual deviation (time constant ≈ 4 s). Only small
+      residuals (<0.35 st) feed the tracker, and its output is capped, so real note
+      changes — fast ≥100¢ steps — are never absorbed. */
+function tuneTrack(track, hopSec){
+  const voiced = track.filter(fr=>!isNaN(fr.midi));
+  if (voiced.length < 12) return {offsetCents: 0, driftCents: 0};
+  let sx = 0, sy = 0;
+  for (const fr of voiced){
+    const a = 2*Math.PI*(fr.midi - Math.round(fr.midi));
+    sx += Math.cos(a); sy += Math.sin(a);
+  }
+  const offset = Math.atan2(sy, sx)/(2*Math.PI);          // semitones, (−0.5, 0.5]
+  if (Math.abs(offset) > 0.03)
+    for (const fr of track) if (!isNaN(fr.midi)) fr.midi -= offset;
+  const alpha = Math.min(0.2, hopSec/4);                  // τ ≈ 4 s
+  let drift = 0, maxDrift = 0;
+  for (const fr of track){
+    if (isNaN(fr.midi)) continue;
+    const d = fr.midi - Math.round(fr.midi);
+    if (Math.abs(d) < 0.35) drift += alpha*(d - drift);
+    drift = clamp(drift, -0.45, 0.45);
+    fr.midi -= drift;
+    if (Math.abs(drift) > Math.abs(maxDrift)) maxDrift = drift;
+  }
+  return {offsetCents: Math.round(offset*100), driftCents: Math.round(maxDrift*100)};
+}
+/* LEGACY hum segmenter (kept callable for A/B comparison against the sung-words
+   pipeline — see segmentVocal below for the current default).
+   Tuned on realistic hum signals: ±0.75 st wobble tolerance rides out ±35-cent
+   vibrato, short unvoiced bridges (≤ ~46 ms) survive breathiness, an RMS-dip
+   splitter separates re-articulated repeated pitches ("ta-ta" on the same note),
+   and the pitch center FREEZES shortly after onset so a slow portamento glide
+   into the next scale step can't drag the center along and merge two neighbouring
+   notes into one. When a glide does trigger a split, the new note's start is
+   backdated to where the pitch left the old note's orbit. */
+function segmentTrack(track, hopSec){
+  const notes = [];
+  let cur = null, gap = 0;
+  const close = ()=>{
+    if (!cur) return;
+    const durSec = cur.tEnd - cur.tStart;
+    if (durSec >= 0.08 && cur.frames.length >= 3){
+      const s = cur.frames.slice().sort((a,b)=>a-b);
+      notes.push({startSec: cur.tStart, durSec, midi: Math.round(s[Math.floor(s.length/2)])});
+    }
+    cur = null;
+  };
+  const CENTER_LOCK = 6;      // frames of EMA before the center freezes (~130 ms)
+  const TOL = 0.75;           // semitones of wobble tolerated around the center
+  for (const fr of track){
+    const m = fr.midi;
+    if (cur){
+      if (!isNaN(m) && Math.abs(m - cur.center) <= TOL){
+        // energy-dip re-articulation: same pitch, but the level collapsed → new note
+        if (fr.rms < cur.peak*0.30){
+          cur.dip++;
+          if (cur.dip >= 2){
+            close(); gap = 0;
+            cur = {tStart:fr.t, tEnd:fr.t+hopSec, center:m, frames:[m], peak:fr.rms, dip:0, n:1};
+            continue;
+          }
+        } else {
+          cur.dip = 0;
+          if (fr.rms > cur.peak) cur.peak = fr.rms;
+        }
+        cur.frames.push(m); cur.tEnd = fr.t; cur.n++;
+        if (cur.n <= CENTER_LOCK) cur.center = cur.center*0.7 + m*0.3;  // settle, then freeze
+        gap = 0;
+      } else if (isNaN(m) && gap < 2){
+        gap++;
+      } else {
+        // Pitch left the orbit (or voicing stopped). If this is a portamento glide
+        // into the next note, backdate the new onset: strip trailing frames that
+        // were already drifting ≥0.45 st toward the new pitch off the old note
+        // (0.45 sits above the ±0.35 st vibrato swing, so vibrato peaks survive).
+        let backdate = 0;
+        if (!isNaN(m) && cur.frames.length > 3){
+          const f = cur.frames, dir = Math.sign(m - cur.center);
+          while (backdate < 4 && f.length - backdate > 3){
+            const v = f[f.length - 1 - backdate];
+            if (dir*(v - cur.center) >= 0.45) backdate++;
+            else break;
+          }
+          if (backdate){
+            cur.frames = f.slice(0, f.length - backdate);
+            cur.tEnd -= backdate*hopSec;
+          }
+        }
+        close(); gap = 0;
+        if (!isNaN(m)){
+          const t0 = fr.t - backdate*hopSec;
+          cur = {tStart:t0, tEnd:fr.t+hopSec, center:m, frames:[m], peak:fr.rms, dip:0, n:1};
+        }
+      }
+    } else if (!isNaN(m)){
+      cur = {tStart:fr.t, tEnd:fr.t+hopSec, center:m, frames:[m], peak:fr.rms, dip:0, n:1};
+    }
+  }
+  close();
+  // merge micro-gaps between same-pitch neighbours
+  const merged = [];
+  for (const n of notes){
+    const p = merged[merged.length-1];
+    if (p && p.midi === n.midi && n.startSec - (p.startSec+p.durSec) < 0.04){
+      p.durSec = n.startSec + n.durSec - p.startSec;
+    } else merged.push(n);
+  }
+  return merged;
+}
+/* Octave sanity: fold into E2..C6, fix isolated octave jumps. */
+function octaveSanity(notes){
+  for (const n of notes){
+    while (n.midi < 40) n.midi += 12;
+    while (n.midi > 84) n.midi -= 12;
+  }
+  for (let i=0;i<notes.length;i++){
+    const prev = notes[i-1], next = notes[i+1];
+    if (!prev || !next) continue;
+    const m = notes[i].midi;
+    if (Math.abs(m-prev.midi) > 7 && Math.abs(m-next.midi) > 7){
+      for (const shift of [-12, 12]){
+        const s = m + shift;
+        if (s >= 40 && s <= 84 && Math.abs(s-prev.midi) <= 7 && Math.abs(s-next.midi) <= 7){
+          notes[i].midi = s; break;
+        }
+      }
+    }
+  }
+  return notes;
+}
+/* Onset-bias correction, two stages:
+   1. Sub-16th bias: hummers systematically sing a little behind the click
+      (typically 30–80 ms late). Measure each onset's signed deviation from the
+      nearest 16th-grid line, take the median, and shift the whole take back by it.
+   2. Grid-phase repair: mic-input pipeline latency can push the whole take a
+      full 16th slot late — which stage 1 cannot see, because deviations are
+      measured modulo the grid. Try shifting the whole take by ±1 16th and keep
+      the shift that puts clearly more onset weight on strong grid positions
+      (quarters > 8ths > 16ths). A nonzero shift must win by ≥15% so genuinely
+      syncopated takes are left alone. */
+function correctOnsetBias(notes, bpm){
+  if (notes.length < 3) return notes;
+  const G = 0.25;
+  const devs = notes.map(n=>n.start - Math.round(n.start/G)*G).sort((a,b)=>a-b);
+  let bias = devs[Math.floor(devs.length/2)];
+  bias = clamp(bias, -G*0.45, G*0.45);
+  if (Math.abs(bias) >= 0.02) for (const n of notes) n.start = Math.max(0, n.start - bias);
+  const weight = s=>{
+    const q = Math.round(s/G)*G;
+    const inBeat = ((q % 1) + 1) % 1;
+    return inBeat === 0 ? 3 : (inBeat === 0.5 ? 1.5 : 0.5);
+  };
+  const mass = k=>notes.reduce((sum,n)=>{
+    const s = n.start - k*G;
+    return sum + (s >= -0.05 ? weight(s)*(Math.min(n.dur,1)+0.25) : -2);
+  }, 0);
+  let bestK = 0, bestScore = mass(0)*1.15;
+  for (const k of [-1, 1]){
+    const sc = mass(k);
+    if (sc > bestScore){ bestScore = sc; bestK = k; }
+  }
+  if (bestK) for (const n of notes) n.start = Math.max(0, n.start - bestK*G);
+  return notes;
+}
+/* LEGACY full pipeline (old hum path): buffer → integer-midi raw notes in beats.
+   Kept callable (HTS.detectNotesLegacy) for the old-vs-new stress comparison. */
+function detectNotesLegacy(buffer, sr, bpm, bars){
+  const track = detectPitchTrack(buffer, sr);
+  const factor = Math.max(1, Math.round(sr/11025));
+  const hopSec = 256/(sr/factor);
+  let notes = segmentTrack(track, hopSec);
+  notes = octaveSanity(notes);
+  const spb = 60/bpm, total = bars*4;
+  const out = [];
+  for (const n of notes){
+    const start = n.startSec/spb, dur = n.durSec/spb;
+    if (start >= total - 0.05 || start + dur <= 0) continue;
+    out.push({start: Math.max(0,start), dur: Math.min(dur, total-start), midi: n.midi});
+  }
+  return correctOnsetBias(out, bpm);
+}
+
+/* ═══════════════ SUNG-WORDS SEGMENTATION (current default) ═══════════════
+   Built for lyrics, not clean hums:
+   - CONSONANT GAP BRIDGING: unvoiced/low-confidence holes <150 ms with similar
+     pitch (≤0.6 st) on both sides are the singer's consonant, not a boundary.
+   - SCOOP/ATTACK TRIMMING: the note's pitch comes from the STABLE CORE — the
+     first ~80 ms and any frame moving faster than 3 st/s are dropped before the
+     (duration-weighted) median, so an upward scoop never drags the pitch down.
+   - RE-ARTICULATION: voiced RMS dips ≥40% below the running envelope with quick
+     recovery split "la-la-la" into separate notes even though pitch never moves.
+   - vibrato tolerance (±0.75 st), min duration (80 ms), center freeze and glide
+     onset-backdating are kept from the tuned hum segmenter. */
+function segmentVocal(track, hopSec){
+  const TOL = 0.75, CENTER_LOCK = 6;
+  const BRIDGE_FRAMES = Math.max(2, Math.round(0.150/hopSec));  // <150 ms holes bridge
+  const DIP_LEVEL = 0.62;                                       // ≥~40% dip splits
+  const notes = [];
+  let cur = null, gapFrames = 0;
+  const newSeg = fr=>({tStart:fr.t, tEnd:fr.t+hopSec, center:fr.midi, frames:[fr.midi],
+                       halfs:[fr.half], env:fr.rmsS, dip:0, dipT:0, n:1});
+  const pushFrame = (fr, m)=>{
+    cur.frames.push(m); cur.halfs.push(fr.half); cur.tEnd = fr.t; cur.n++;
+    if (cur.n <= CENTER_LOCK) cur.center = cur.center*0.7 + m*0.3;   // settle, then freeze
+    else if (cur.n === 10){
+      // re-anchor once from the post-scoop frames: an onset scoop biases the EMA
+      // low, which made vibrato peaks look like glide drift (backdate overshoot)
+      const s = cur.frames.slice(3).sort((a,b)=>a-b);
+      cur.center = s[Math.floor(s.length/2)];
+    }
+    cur.env = Math.max(fr.rmsS, cur.env*0.985);
+  };
+  const finishNote = ()=>{
+    if (!cur) return;
+    const durSec = cur.tEnd - cur.tStart;
+    if (durSec >= 0.08 && cur.frames.length >= 3){
+      // stable core: drop the first ~80 ms and any frame moving > 3 st/s
+      const skip = Math.round(0.08/hopSec);
+      let core = [];
+      for (let i=0;i<cur.frames.length;i++){
+        if (i < skip) continue;
+        if (i > 0 && Math.abs(cur.frames[i]-cur.frames[i-1])/hopSec > 3) continue;
+        core.push(cur.frames[i]);
+      }
+      if (core.length < 2) core = cur.frames.slice(Math.floor(cur.frames.length/2));
+      const s = core.slice().sort((a,b)=>a-b);
+      const midiF = s[Math.floor(s.length/2)];   // frames are equal-duration ⇒ this IS the duration-weighted median
+      const near = Math.round(midiF);
+      const conf = core.filter(v=>Math.abs(v-near) <= 0.25).length / core.length;
+      const hs = cur.halfs.filter(h=>h < 9).sort((a,b)=>a-b);
+      const medHalf = hs.length ? hs[Math.floor(hs.length/2)] : 9;
+      notes.push({startSec: cur.tStart, durSec, midiF, conf, octLow: medHalf < 0.45});
+    }
+    cur = null;
+  };
+  for (const fr of track){
+    const m = fr.midi;
+    if (!cur){
+      if (!isNaN(m)){ cur = newSeg(fr); gapFrames = 0; }
+      continue;
+    }
+    if (isNaN(m)){
+      // dip that collapses into a full unvoiced gap is a CONSONANT, not "la-la" —
+      // cancel any pending re-articulation and let gap bridging decide instead
+      cur.dip = 0; cur.dipT = 0;
+      gapFrames++;
+      if (gapFrames > BRIDGE_FRAMES){ finishNote(); gapFrames = 0; }
+      continue;
+    }
+    const wasGap = gapFrames > 0;
+    gapFrames = 0;
+    const dist = Math.abs(m - cur.center);
+    if (wasGap){
+      // back from an unvoiced hole: same pitch ⇒ it was a consonant — bridge it
+      if (dist <= 0.6){ cur.dip = 0; cur.dipT = 0; pushFrame(fr, m); continue; }
+      finishNote(); cur = newSeg(fr); continue;
+    }
+    if (dist <= TOL){
+      // voiced re-articulation: short-RMS collapses ≥~40% under the envelope AND
+      // recovers quickly while still voiced ("la-la-la") → split at the dip.
+      if (fr.rmsS < cur.env*DIP_LEVEL){
+        if (!cur.dipT) cur.dipT = fr.t;
+        cur.dip++;
+        // note's tEnd stays at the last full-strength frame (pre-dip)
+      } else if (cur.dipT){
+        if (cur.dip >= 2 && fr.t - cur.dipT <= 0.22){
+          const t0 = (cur.dipT + fr.t)/2;          // articulation point ≈ dip middle
+          cur.tEnd = Math.min(cur.tEnd, cur.dipT);
+          finishNote();
+          cur = newSeg(fr);
+          cur.tStart = t0;
+          continue;
+        }
+        cur.dip = 0; cur.dipT = 0;                 // slow fade, not a re-articulation
+        pushFrame(fr, m);
+      } else {
+        pushFrame(fr, m);
+      }
+    } else {
+      // pitch stepped out — glide onset backdating (0.5 > vibrato swing + residual center bias)
+      let backdate = 0;
+      if (cur.frames.length > 3){
+        const f = cur.frames, dir = Math.sign(m - cur.center);
+        while (backdate < 4 && f.length - backdate > 3){
+          const v = f[f.length - 1 - backdate];
+          if (dir*(v - cur.center) >= 0.5) backdate++;
+          else break;
+        }
+        if (backdate){
+          cur.frames = f.slice(0, f.length - backdate);
+          cur.halfs = cur.halfs.slice(0, cur.halfs.length - backdate);
+          cur.tEnd -= backdate*hopSec;
+        }
+      }
+      finishNote();
+      cur = newSeg(fr);
+      cur.tStart -= backdate*hopSec;
+    }
+  }
+  finishNote();
+  // Forward-merge onset transients: a very short segment right before a longer
+  // note within ~2 st is the tail of a scoop/glide, not a note of its own — its
+  // time belongs to the FOLLOWING note's onset.
+  const out = [];
+  for (let i=0;i<notes.length;i++){
+    const n = notes[i], nx = notes[i+1];
+    if (nx && n.durSec < 0.15 && nx.startSec - (n.startSec + n.durSec) < 0.05 &&
+        Math.abs(nx.midiF - n.midiF) <= 2.2){
+      const end = nx.startSec + nx.durSec;
+      nx.startSec = n.startSec;
+      nx.durSec = end - nx.startSec;
+      continue;
+    }
+    out.push(n);
+  }
+  return out;
+}
+
+/* ═══════════════ KEY-AWARE INTENT SNAPPING (Viterbi over per-note candidates) ═══════════════
+   Candidates per note: nearest chromatic, nearest scale tones (both directions),
+   ±1 octave of the chromatic. Emission = distance from the sung (tuning-corrected)
+   pitch, with: out-of-key penalty waived only for confidently-sung accidentals
+   (≥60% of core frames within ±25¢), a bonus for scale tones when the sung pitch
+   is ambiguous (>±35¢ from any semitone), and octave variants enabled cheaply only
+   when the YIN half-period cue says the note smells like a subharmonic error.
+   Transition = interval plausibility: stepwise cheap, >9 st leaps expensive unless
+   the leap was actually sung cleanly (candidate interval ≈ sung interval). */
+const SCALE_MAJ = [0,2,4,5,7,9,11], SCALE_MIN = [0,2,3,5,7,8,10];
+function intentSnap(notes, key){
+  if (!notes.length || !key) return notes;
+  const base = key.mode==='major' ? SCALE_MAJ : SCALE_MIN;
+  const inKey = new Set(base.map(iv=>(key.tonicPc+iv)%12));
+  const candsOf = n=>{
+    const set = new Set();
+    const out = [];
+    const add = (m, oct)=>{ m = Math.round(m); if (m>=36 && m<=96 && !set.has(m)){ set.add(m); out.push({m, oct}); } };
+    add(n.chroma, 0);
+    for (let d=1; d<=6; d++){ if (inKey.has(((n.chroma+d)%12+12)%12)){ add(n.chroma+d, 0); break; } }
+    for (let d=1; d<=6; d++){ if (inKey.has(((n.chroma-d)%12+12)%12)){ add(n.chroma-d, 0); break; } }
+    add(n.chroma+12, 1); add(n.chroma-12, -1);
+    return out;
+  };
+  const emit = (n, c)=>{
+    let cost;
+    if (c.oct === 0){
+      cost = 0.55*Math.abs(c.m - n.midiF);
+      if (n.octLow) cost += 0.9;                          // sung octave itself is doubtful
+    } else {
+      cost = 0.55*Math.abs(c.m - 12*c.oct - n.midiF);
+      cost += (n.octLow && c.oct === 1) ? 0.5 : 5.5;      // octave-up cheap only on evidence
+    }
+    const pc = ((c.m%12)+12)%12;
+    const ambiguous = Math.abs(n.midiF - Math.round(n.midiF)) > 0.35;
+    if (!inKey.has(pc)) cost += (n.conf >= 0.6 && !ambiguous) ? 0.15 : 1.1;
+    else if (ambiguous) cost -= 0.2;
+    return cost;
+  };
+  const trans = (pm, cm, sungIv, clean)=>{
+    const iv = Math.abs(cm - pm);
+    let cost = iv<=2 ? 0 : iv<=4 ? 0.22 : iv<=7 ? 0.45 : iv<=9 ? 1.0 : 2.6;
+    if (iv > 9 && Math.abs((cm-pm) - sungIv) < 0.6 && clean) cost *= 0.3;   // leap really sung
+    return cost;
+  };
+  const cands = notes.map(candsOf);
+  const dp = [cands[0].map(c=>emit(notes[0], c))];
+  const bk = [cands[0].map(()=>0)];
+  for (let i=1;i<notes.length;i++){
+    const sungIv = notes[i].midiF - notes[i-1].midiF;
+    const clean = notes[i].conf >= 0.5 && notes[i-1].conf >= 0.5;
+    const row = [], back = [];
+    for (let j=0;j<cands[i].length;j++){
+      let best = Infinity, arg = 0;
+      for (let k=0;k<cands[i-1].length;k++){
+        const v = dp[i-1][k] + trans(cands[i-1][k].m, cands[i][j].m, sungIv, clean);
+        if (v < best){ best = v; arg = k; }
+      }
+      row.push(best + emit(notes[i], cands[i][j])); back.push(arg);
+    }
+    dp.push(row); bk.push(back);
+  }
+  let j = 0, bv = Infinity;
+  const last = dp[dp.length-1];
+  for (let k=0;k<last.length;k++) if (last[k] < bv){ bv = last[k]; j = k; }
+  for (let i=notes.length-1;i>=0;i--){ notes[i].intent = cands[i][j].m; j = bk[i][j]; }
+  return notes;
+}
+
+/* ═══════════════ MELODY-INTENT PIPELINE (current default): buffer → vnotes ═══════════════ */
+function analyzeBuffer(buffer, sr, bpm, bars){
+  const track = detectPitchTrack(buffer, sr);
+  const factor = Math.max(1, Math.round(sr/11025));
+  const hopSec = 256/(sr/factor);
+  const tuning = tuneTrack(track, hopSec);              // offset + drift, pre-rounding
+  let segs = segmentVocal(track, hopSec);
+  // range fold + isolated-jump pre-repair (works on float midi)
+  segs.forEach(s=>{ s.midi = s.midiF; });
+  octaveSanity(segs);
+  segs.forEach(s=>{ s.midiF = s.midi; });
+  const spb = 60/bpm, total = bars*4;
+  const notes = [];
+  for (const n of segs){
+    const start = n.startSec/spb, dur = n.durSec/spb;
+    if (start >= total - 0.05 || start + dur <= 0) continue;
+    notes.push({start: Math.max(0,start), dur: Math.min(dur, total-start),
+                midiF: n.midiF, conf: n.conf, octLow: n.octLow});
+  }
+  correctOnsetBias(notes, bpm);
+  notes.forEach(n=>{ n.chroma = clamp(Math.round(n.midiF), 36, 96); });   // literal, tuning-corrected
+  if (notes.length){
+    const key1 = detectKey(notes.map(n=>({midi:n.chroma, dur:n.dur})));   // first-pass key
+    intentSnap(notes, key1);
+  }
+  notes.forEach(n=>{
+    if (n.intent === undefined) n.intent = n.chroma;
+    n.movedCents = Math.abs(n.intent - n.midiF)*100;
+    n.override = false;
+  });
+  return {notes, tuning};
+}
+/* Shared ingest for real recordings AND automated tests — guarantees identical paths. */
+function ingestRecording(buffer, sr, opts){
+  const {notes, tuning} = analyzeBuffer(buffer, sr, state.bpm, state.bars);
+  if (!notes.length) return 0;
+  state.vnotes = notes;
+  state.tuning = tuning;
+  state.haveData = true;
+  if (state.sourceType === 'None') state.sourceType = 'Microphone recording';
+  pipeline();
+  track('transcription_ready', notes.length+' notes');
+  if (!opts || opts.autoplay !== false) autoPlayMelody();
+  return notes.length;
+}
+
+/* ═══════════════════════════ QUANTIZE ═══════════════════════════ */
+function quantizeNotes(raw, strength, bars){
+  const total = bars*4, G = 0.25; // 16th grid
+  const out = [];
+  raw.forEach((n, idx)=>{
+    const snapS = clamp(Math.round(n.start/G)*G, 0, total-G);
+    const snapD = Math.max(G, Math.round(n.dur/G)*G);
+    let s = n.start + (snapS-n.start)*strength;
+    let d = n.dur   + (snapD-n.dur)*strength;
+    s = clamp(s, 0, total-0.1);
+    d = clamp(d, 0.1, total-s);
+    out.push({start:s, dur:d, midi:n.midi, ref:idx});
+  });
+  out.sort((a,b)=>a.start-b.start || a.ref-b.ref);
+  // enforce monophony
+  for (let i=0;i<out.length-1;i++){
+    if (out[i].start + out[i].dur > out[i+1].start + 1e-6){
+      out[i].dur = Math.max(0.1, out[i+1].start - out[i].start);
+    }
+  }
+  return out.filter(n=>n.dur > 0.05);
+}
+function fullySnap(raw, bars){
+  const q = quantizeNotes(raw, 1, bars);
+  // dedupe: two raw notes may snap to the same slot
+  const res = [];
+  for (const n of q){
+    const p = res[res.length-1];
+    if (p && Math.abs(p.start-n.start) < 1e-6){ if (n.dur > p.dur){ res[res.length-1]=n; } continue; }
+    res.push(n);
+  }
+  return res;
+}
+
+/* ═══════════════════════════ KEY DETECTION (Krumhansl-Schmuckler) ═══════════════════════════ */
+const KS_MAJ = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+const KS_MIN = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+const MAJ_FIFTHS = {0:0,7:1,2:2,9:3,4:4,11:5,6:6,1:-5,8:-4,3:-3,10:-2,5:-1};
+const MIN_FIFTHS = {9:0,4:1,11:2,6:3,1:4,8:5,3:6,2:-1,7:-2,0:-3,5:-4,10:-5};
+function pearson(x, y){
+  const n = x.length;
+  let sx=0,sy=0; for(let i=0;i<n;i++){sx+=x[i];sy+=y[i];}
+  const mx=sx/n, my=sy/n;
+  let num=0,dx=0,dy=0;
+  for(let i=0;i<n;i++){const a=x[i]-mx,b=y[i]-my; num+=a*b; dx+=a*a; dy+=b*b;}
+  return num/Math.sqrt(dx*dy || 1);
+}
+function detectKey(notes){
+  const pcw = new Array(12).fill(0);
+  for (const n of notes) pcw[((n.midi%12)+12)%12] += n.dur;
+  let best = {score:-2, tonicPc:0, mode:'major'};
+  for (let t=0;t<12;t++){
+    const rotM = [], rotN = [];
+    for (let i=0;i<12;i++){ rotM.push(pcw[(t+i)%12]); rotN.push(pcw[(t+i)%12]); }
+    const sM = pearson(rotM, KS_MAJ), sN = pearson(rotN, KS_MIN);
+    if (sM > best.score) best = {score:sM, tonicPc:t, mode:'major'};
+    if (sN > best.score) best = {score:sN, tonicPc:t, mode:'minor'};
+  }
+  const fifths = best.mode==='major' ? MAJ_FIFTHS[best.tonicPc] : MIN_FIFTHS[best.tonicPc];
+  const useFlats = fifths < 0;
+  const names = useFlats ? NAMES_FLAT : NAMES_SHARP;
+  const tonicName = names[best.tonicPc];
+  return {
+    tonicPc: best.tonicPc, mode: best.mode, fifths, useFlats,
+    name: tonicName + ' ' + best.mode,
+    vexKey: best.mode==='major' ? tonicName : tonicName + 'm',
+  };
+}
+
+/* ═══════════════════════════ HARMONIZATION ═══════════════════════════ */
+const QUAL = {
+  maj:  {iv:[0,4,7],       sym:''},
+  min:  {iv:[0,3,7],       sym:'m'},
+  dom7: {iv:[0,4,7,10],    sym:'7'},
+  maj7: {iv:[0,4,7,11],    sym:'maj7'},
+  m7:   {iv:[0,3,7,10],    sym:'m7'},
+  sus7: {iv:[0,5,7,10],    sym:'7sus4'},
+  add9: {iv:[0,4,7,14],    sym:'add9'},
+  madd9:{iv:[0,3,7,14],    sym:'m(add9)'},
+  dom9: {iv:[0,4,7,10,14], sym:'9'},
+};
+function candidates(key){
+  const T = key.tonicPc;
+  if (key.mode === 'major'){
+    return [
+      {deg:'I',  root:T,        q:'maj'},
+      {deg:'ii', root:(T+2)%12, q:'min'},
+      {deg:'iii',root:(T+4)%12, q:'min'},
+      {deg:'IV', root:(T+5)%12, q:'maj'},
+      {deg:'V',  root:(T+7)%12, q:'maj'},
+      {deg:'vi', root:(T+9)%12, q:'min'},
+      {deg:'V7', root:(T+7)%12, q:'dom7'},
+    ];
+  }
+  return [
+    {deg:'i',  root:T,         q:'min'},
+    {deg:'III',root:(T+3)%12,  q:'maj'},
+    {deg:'iv', root:(T+5)%12,  q:'min'},
+    {deg:'v',  root:(T+7)%12,  q:'min'},
+    {deg:'V',  root:(T+7)%12,  q:'maj'},
+    {deg:'VI', root:(T+8)%12,  q:'maj'},
+    {deg:'VII',root:(T+10)%12, q:'maj'},
+    {deg:'V7', root:(T+7)%12,  q:'dom7'},
+  ];
+}
+function styleQuality(deg, q, styleId){
+  if (styleId === 'pop'){
+    return q === 'dom7' ? 'maj' : q;               // pure triads
+  }
+  if (styleId === 'ballad'){
+    if (q === 'min') return 'm7';
+    if (q === 'dom7' || deg === 'V') return 'sus7';
+    return q;
+  }
+  if (styleId === 'jazz'){
+    if (q === 'maj') return (deg==='V') ? 'dom7' : 'maj7';
+    if (q === 'min') return 'm7';
+    return 'dom7';
+  }
+  if (styleId === 'lofi'){
+    if (q === 'maj')  return 'add9';
+    if (q === 'min')  return 'madd9';
+    return 'dom9';
+  }
+  return q;
+}
+function beatStrength(b){
+  const pos = ((b % 4) + 4) % 4;
+  const frac = pos % 1;
+  if (Math.abs(frac) < 0.01)      return pos===0 ? 1.0 : (pos===2 ? 0.85 : 0.7);
+  if (Math.abs(frac-0.5) < 0.01)  return 0.45;
+  return 0.25;
+}
+function harmonize(notes, key, style, bars){
+  if (!notes.length || !key) return [];
+  const cands = candidates(key);
+  const isTonic = c => c.deg==='I' || c.deg==='i';
+  const isDom = c => c.deg==='V' || c.deg==='V7';
+  // segments
+  const segs = [];
+  for (let b=0;b<bars;b++){
+    const onsets = notes.filter(n=>n.start >= b*4 && n.start < (b+1)*4).length;
+    const busy = onsets > 4;
+    if (style.id !== 'ballad' && (busy || style.id==='jazz' && onsets > 2)){
+      segs.push({start:b*4, dur:2}, {start:b*4+2, dur:2});
+    } else {
+      segs.push({start:b*4, dur:4});
+    }
+  }
+  // emission scores
+  const em = segs.map((seg,si)=>cands.map(c=>{
+    const chordIvs = QUAL[c.q].iv.map(iv=>iv%12);   // interval classes above the root
+    // this chord's defining color tones (3rd and, if present, 7th) as pitch classes
+    const colorPcs = QUAL[c.q].iv.filter(iv=>iv===3||iv===4||iv===10||iv===11).map(iv=>(c.root+iv)%12);
+    let fit = 0;
+    for (const n of notes){
+      const a = Math.max(n.start, seg.start), b2 = Math.min(n.start+n.dur, seg.start+seg.dur);
+      if (b2 <= a) continue;
+      const strength = beatStrength(n.start);
+      const strong = strength >= 0.7;
+      const w = (b2-a) * strength;
+      const rel = (((n.midi - c.root) % 12) + 12) % 12;
+      if (chordIvs.includes(rel)) fit += w * (strong ? 1.25 : 1);     // strong-beat notes should be chord tones
+      else if (rel===10 || rel===11 || rel===2) fit += w*0.2 - (strong ? w*0.15 : 0);
+      else fit -= w * (strong ? 0.85 : 0.5);
+      // hard penalty: chord's 3rd/7th a half-step against a strong-beat melody note
+      if (strong){
+        const mpc = ((n.midi%12)+12)%12;
+        for (const cp of colorPcs){
+          const d = ((cp - mpc) + 12) % 12;
+          if (d === 1 || d === 11) fit -= 0.65;
+        }
+      }
+    }
+    let sc = fit;
+    if (style.id==='pop' && ['I','V','vi','IV','i','VI'].includes(c.deg)) sc += 0.4;
+    if (style.id==='jazz' && (c.deg==='ii' || c.deg==='V7')) sc += 0.3;
+    if (si===0 && isTonic(c)) sc += 1.0;
+    if (si===segs.length-1 && isTonic(c)) sc += 1.5;
+    if (si===segs.length-2 && isDom(c)) sc += 0.4;
+    return sc;
+  }));
+  // transitions
+  const trans = (a,b)=>{
+    let sc = 0;
+    if (a.root===b.root && a.q===b.q) sc -= 0.7;
+    if (isDom(a) && isTonic(b)) sc += 0.9;
+    if (a.deg==='ii' && (b.deg==='V'||b.deg==='V7')) sc += style.id==='jazz' ? 0.9 : 0.45;
+    if (a.deg==='IV' && (b.deg==='V'||b.deg==='V7')) sc += 0.3;
+    if (((a.root - b.root)+12)%12 === 7) sc += 0.2;  // falling fifth
+    return sc;
+  };
+  // viterbi
+  const N = segs.length, K = cands.length;
+  const dp = [], bk = [];
+  dp.push(em[0].slice()); bk.push(new Array(K).fill(0));
+  for (let s=1;s<N;s++){
+    const row = [], back = [];
+    for (let j=0;j<K;j++){
+      let best = -Infinity, arg = 0;
+      for (let i=0;i<K;i++){
+        const v = dp[s-1][i] + trans(cands[i], cands[j]);
+        if (v > best){ best = v; arg = i; }
+      }
+      row.push(best + em[s][j]); back.push(arg);
+    }
+    dp.push(row); bk.push(back);
+  }
+  let j = 0, bv = -Infinity;
+  for (let k=0;k<K;k++) if (dp[N-1][k] > bv){ bv = dp[N-1][k]; j = k; }
+  const path = new Array(N);
+  for (let s=N-1;s>=0;s--){ path[s] = j; j = bk[s][j]; }
+  // build chords with style qualities
+  const names = key.useFlats ? NAMES_FLAT : NAMES_SHARP;
+  let chords = segs.map((seg,si)=>{
+    const c = cands[path[si]];
+    const q = styleQuality(c.deg, c.q, style.id);
+    return {
+      start: seg.start, dur: seg.dur,
+      rootPc: c.root, quality: q, degree: c.deg,
+      symbol: names[c.root] + QUAL[q].sym,
+      tones: QUAL[q].iv.map(iv=>48+c.root+iv),   // provisional; replaced by voiceChords
+      spellPcs: QUAL[q].iv.map(iv=>(c.root+iv)%12),
+    };
+  });
+  // merge identical consecutive chords in slow styles for cleaner display
+  if (style.id === 'ballad'){
+    const merged = [];
+    for (const ch of chords){
+      const p = merged[merged.length-1];
+      if (p && p.symbol === ch.symbol && Math.abs(p.start+p.dur-ch.start)<1e-6 && p.dur+ch.dur<=8){
+        p.dur += ch.dur;
+      } else merged.push({...ch});
+    }
+    chords = merged;
+  }
+  voiceChords(chords, notes);
+  return chords;
+}
+
+/* ═══════════ VOICE LEADING: chords sit BELOW the melody, nearest-voicing search ═══════════
+   - bass = root around C2–B2
+   - upper voices ≈ C3–C4, top voice ≥ a 3rd below the concurrent melody, never above E4
+   - inversion chosen to minimize semitone movement from the previous chord
+   - m2/m9 clashes against the tune are octave-dropped or omitted; no unison doubling */
+function voiceChords(chords, melody){
+  let prevUppers = null;
+  for (const ch of chords){
+    const during = melody.filter(n=>n.start < ch.start+ch.dur && n.start+n.dur > ch.start);
+    const melLow = during.length ? Math.min(...during.map(n=>n.midi)) : 76;
+    const cap = Math.min(64, melLow - 3);            // hard ceiling: E4 / a 3rd below the melody
+    const bass = 36 + ch.rootPc;                     // C2..B2
+    const pcs = [...new Set(QUAL[ch.quality].iv.filter(iv=>iv%12!==0).map(iv=>(ch.rootPc+iv)%12))];
+    // octave placements per pc within (bass+2, cap]
+    const lo = bass + 3;
+    const opts = [];
+    for (const pc of pcs){
+      const m0 = lo + (((pc - lo) % 12) + 12) % 12;
+      const cands = [];
+      for (let m = m0; m <= cap; m += 12) cands.push(m);
+      if (cands.length) opts.push(cands);            // tones that can't fit under the melody are dropped
+    }
+    // exhaustive nearest-voicing search (≤ 4 tones × ≤ 3 octaves each)
+    let best = null, bestCost = Infinity;
+    const walk = (i, acc)=>{
+      if (i === opts.length){
+        const v = acc.slice().sort((a,b)=>a-b);
+        let cost = 0;
+        for (let k=1;k<v.length;k++){
+          if (v[k] === v[k-1]) cost += 9;                            // no doubled unisons
+          else if (v[k]-v[k-1] < 3 && v[k-1] < 52) cost += 2;        // avoid mud down low
+        }
+        if (prevUppers && prevUppers.length)
+          for (const t of v) cost += Math.min(...prevUppers.map(p=>Math.abs(p-t)));
+        else
+          cost += v.reduce((s,t)=>s+Math.abs(t-57), 0) * 0.15;       // first chord: sit around A3
+        cost += Math.max(0, 55 - (v[v.length-1] || 0)) * 0.1;        // don't sink the whole voicing
+        if (cost < bestCost){ bestCost = cost; best = v; }
+        return;
+      }
+      for (const m of opts[i]) walk(i+1, acc.concat(m));
+    };
+    walk(0, []);
+    let uppers = best || [];
+    // clash avoidance at each melody note: m2/m9 → octave-drop, else omit; never double the tune
+    for (const n of during){
+      const next = [];
+      for (const t of uppers){
+        const d = (((t - n.midi) % 12) + 12) % 12;
+        if (d === 1 || d === 11){
+          const t2 = t - 12;
+          if (t2 > bass + 2 && !next.includes(t2)) next.push(t2);
+        } else if (t !== n.midi){
+          next.push(t);
+        }
+      }
+      uppers = next;
+    }
+    uppers = [...new Set(uppers)].sort((a,b)=>a-b);
+    ch.tones = [bass, ...uppers];
+    if (uppers.length) prevUppers = uppers;
+  }
+}
+
+/* ═══════════════════════════ MEASURE DECOMPOSITION (staff + MusicXML) ═══════════════════════════ */
+const DUR_PIECES = [16,12,8,6,4,3,2,1];
+function decompose(len16){
+  const out = [];
+  let rem = len16;
+  while (rem > 0){
+    const p = DUR_PIECES.find(x=>x<=rem);
+    out.push(p); rem -= p;
+  }
+  return out;
+}
+/* → array (per bar) of pieces: {rest, midi, six, abs16, tieToNext} */
+function measureEvents(snapped, bars){
+  const total16 = bars*16;
+  const evs = []; // absolute {s,e,midi}
+  for (const n of snapped){
+    const s = Math.round(n.start*4), e = Math.min(total16, s + Math.max(1, Math.round(n.dur*4)));
+    if (e > s) evs.push({s, e, midi:n.midi});
+  }
+  evs.sort((a,b)=>a.s-b.s);
+  for (let i=0;i<evs.length-1;i++) if (evs[i].e > evs[i+1].s) evs[i].e = evs[i+1].s;
+  const perBar = Array.from({length:bars}, ()=>[]);
+  let cursor = 0;
+  const emit = (rest, midi, from, to, tieGroupEnd)=>{
+    // may span bars: split at bar lines
+    let p = from;
+    while (p < to){
+      const bar = Math.floor(p/16);
+      const barEnd = (bar+1)*16;
+      const stop = Math.min(to, barEnd);
+      let local = p;
+      const pieces = decompose(stop - p);
+      pieces.forEach((six, i)=>{
+        // tie consecutive pieces of the same note within a bar (no cross-bar ties: kept simple)
+        perBar[bar].push({
+          rest, midi, six, abs16: local,
+          tieToNext: !rest && i < pieces.length-1,
+        });
+        local += six;
+      });
+      p = stop;
+    }
+  };
+  for (const ev of evs.filter(e=>e.e>e.s)){
+    if (ev.s > cursor) emit(true, 0, cursor, ev.s);
+    emit(false, ev.midi, ev.s, ev.e);
+    cursor = ev.e;
+  }
+  if (cursor < total16) emit(true, 0, cursor, total16);
+  return perBar;
+}
+
+/* ═══════════════════════════ NOTATION (VexFlow) ═══════════════════════════ */
+function vexKeyName(midi, useFlats){
+  const names = useFlats
+    ? ['c','db','d','eb','e','f','gb','g','ab','a','bb','b']
+    : ['c','c#','d','d#','e','f','f#','g','g#','a','a#','b'];
+  const pc = ((midi%12)+12)%12;
+  const oct = Math.floor(midi/12)-1;
+  return names[pc] + '/' + oct;
+}
+const VEX_DUR = {1:'16',2:'8',3:'8',4:'q',6:'q',8:'h',12:'h',16:'w'};
+const VEX_DOT = {3:true,6:true,12:true};
+function renderStaff(){
+  const el = $('staff');
+  el.innerHTML = '';
+  if (!state.haveData){ el.innerHTML = '<div class="ph">Staff will render here.</div>'; return; }
+  if (!window.Vex || !Vex.Flow){
+    el.innerHTML = '<div class="ph">Notation library unavailable (offline?) — use the piano-roll below.</div>';
+    return;
+  }
+  const VF = Vex.Flow;
+  const bars = state.bars, perLine = 2, lines = Math.ceil(bars/perLine);
+  const LEAD = 78;                       // extra width for clef + key + time
+  const W = 900, barW = Math.floor((W - 20 - LEAD)/perLine);
+  const H = lines*130 + 20;
+  const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
+  renderer.resize(W, H);
+  const ctx = renderer.getContext();
+  const perBar = measureEvents(state.snapped, bars);
+  // chord starts (abs 16ths) → symbol
+  const chordAt = new Map();
+  state.chords.forEach((c,i)=>chordAt.set(Math.round(c.start*4), {sym:c.symbol, idx:i}));
+  const pendingChords = new Set(chordAt.keys());
+  for (let b=0;b<bars;b++){
+    const line = Math.floor(b/perLine), col = b%perLine;
+    const y = 24 + line*130;
+    const x = col===0 ? 10 : 10 + LEAD + barW;
+    const w = col===0 ? LEAD + barW : barW;
+    const stave = new VF.Stave(x, y, w);
+    if (col === 0){
+      stave.addClef('treble').addKeySignature(state.key.vexKey);
+      if (line === 0) stave.addTimeSignature('4/4');
+    }
+    if (b === bars-1) stave.setEndBarType(VF.Barline.type.END);
+    stave.setContext(ctx).draw();
+    const vnotes = [], tiePairs = [];
+    let prev = null, prevPiece = null;
+    for (const piece of perBar[b]){
+      let n;
+      if (piece.rest){
+        n = new VF.StaveNote({keys:['b/4'], duration: VEX_DUR[piece.six] + 'r'});
+      } else {
+        n = new VF.StaveNote({keys:[vexKeyName(piece.midi, state.key.useFlats)],
+                              duration: VEX_DUR[piece.six], auto_stem:true});
+      }
+      if (VEX_DOT[piece.six]){
+        try { VF.Dot.buildAndAttach([n], {all:true}); }
+        catch(e){ try{ n.addDotToAll(); }catch(e2){} }
+      }
+      // chord symbol annotation
+      for (const cs of pendingChords){
+        if (cs >= b*16 && cs < (b+1)*16 && piece.abs16 >= cs){
+          const info = chordAt.get(cs);
+          try{
+            const a = new VF.Annotation(info.sym);
+            a.setFont('Arial', 13, 'bold');
+            if (VF.Annotation.VerticalJustify) a.setVerticalJustification(VF.Annotation.VerticalJustify.TOP);
+            n.addModifier(a, 0);
+          }catch(e){}
+          pendingChords.delete(cs);
+          break;
+        }
+      }
+      if (prevPiece && prevPiece.tieToNext && !piece.rest && !prevPiece.rest && prevPiece.midi === piece.midi){
+        tiePairs.push([prev, n]);
+      }
+      vnotes.push(n);
+      prev = n; prevPiece = piece;
+    }
+    if (!vnotes.length) continue;
+    const voice = new VF.Voice({num_beats:4, beat_value:4}).setMode(VF.Voice.Mode.SOFT);
+    voice.addTickables(vnotes);
+    try{ VF.Accidental.applyAccidentals([voice], state.key.vexKey); }catch(e){}
+    const beams = VF.Beam.generateBeams(vnotes.filter(v=>!v.isRest()));
+    new VF.Formatter().joinVoices([voice]).format([voice], w - (col===0 ? LEAD+18 : 24));
+    voice.draw(ctx, stave);
+    beams.forEach(bm=>bm.setContext(ctx).draw());
+    tiePairs.forEach(([a,b2])=>{
+      try{
+        new VF.StaveTie({first_note:a, last_note:b2, first_indices:[0], last_indices:[0]})
+          .setContext(ctx).draw();
+      }catch(e){}
+    });
+  }
+}
+
+/* ═══════════════════════════ PIANO ROLL ═══════════════════════════ */
+const roll = {drag:null};
+function rollLayout(){
+  const notes = state.notes;
+  let lo = 55, hi = 79;
+  if (notes.length){
+    lo = Math.min(...notes.map(n=>n.midi)) - 2;
+    hi = Math.max(...notes.map(n=>n.midi)) + 2;
+    if (hi-lo < 12){ const pad = Math.ceil((12-(hi-lo))/2); lo -= pad; hi += pad; }
+  }
+  return {lo, hi, rows: hi-lo+1};
+}
+function renderRoll(previewIdx, previewShift){
+  const cv = $('roll'), c = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  c.clearRect(0,0,W,H);
+  if (!state.haveData) return;
+  const total = state.bars*4;
+  const {lo, hi, rows} = rollLayout();
+  const rowH = H/rows, colW = W/total;
+  // chord segment shading
+  state.chords.forEach((ch,i)=>{
+    c.fillStyle = i%2 ? 'rgba(255,255,255,0.028)' : 'rgba(255,255,255,0.055)';
+    if (i === state.selChord) c.fillStyle = 'rgba(245,165,36,0.12)';
+    c.fillRect(ch.start*colW, 0, ch.dur*colW, H);
+    c.fillStyle = i === state.selChord ? '#f5a524' : 'rgba(230,237,247,0.55)';
+    c.font = '600 11px Inter, sans-serif';
+    c.fillText(ch.symbol, ch.start*colW + 5, 14);
+  });
+  // grid
+  for (let b=0; b<=total; b++){
+    c.strokeStyle = b%4===0 ? 'rgba(142,160,186,0.4)' : 'rgba(142,160,186,0.12)';
+    c.lineWidth = b%4===0 ? 1.4 : 1;
+    c.beginPath(); c.moveTo(b*colW, 0); c.lineTo(b*colW, H); c.stroke();
+  }
+  // octave guide rows (C rows)
+  for (let m=lo; m<=hi; m++){
+    if (m%12===0){
+      const y = H - (m-lo+1)*rowH;
+      c.strokeStyle = 'rgba(142,160,186,0.15)';
+      c.beginPath(); c.moveTo(0,y+rowH); c.lineTo(W,y+rowH); c.stroke();
+    }
+  }
+  // notes
+  state.notes.forEach((n,i)=>{
+    let midi = n.midi;
+    if (previewIdx === i && previewShift) midi = clamp(midi+previewShift, 40, 84);
+    const x = n.start*colW, y = H - (midi-lo+1)*rowH;
+    const w = Math.max(4, n.dur*colW - 2), h = Math.max(4, rowH-2);
+    c.fillStyle = (previewIdx===i) ? '#ffd479' : '#f5a524';
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x+1, y+1, w, h, 3); else c.rect(x+1, y+1, w, h);
+    c.fill();
+    // tick marker: intent correction moved this note >40¢ from as-sung —
+    // click the note to revert it to as-sung (click again to re-apply)
+    const vn = state.vnotes[n.ref];
+    if (state.pitchMode === 'meant' && vn && vn.movedCents > 40){
+      c.fillStyle = vn.override ? 'rgba(142,160,186,0.9)' : '#7dd3fc';
+      c.beginPath();
+      c.moveTo(x+1, y+1); c.lineTo(x+8, y+1); c.lineTo(x+1, y+8);
+      c.closePath(); c.fill();
+    }
+  });
+}
+function rollNoteAt(px, py){
+  const cv = $('roll');
+  const r = cv.getBoundingClientRect();
+  const x = (px - r.left) * (cv.width / r.width);
+  const y = (py - r.top) * (cv.height / r.height);
+  const total = state.bars*4;
+  const {lo, rows} = rollLayout();
+  const rowH = cv.height/rows, colW = cv.width/total;
+  for (let i=state.notes.length-1;i>=0;i--){
+    const n = state.notes[i];
+    const nx = n.start*colW, ny = cv.height - (n.midi-lo+1)*rowH;
+    if (x >= nx && x <= nx + Math.max(6, n.dur*colW) && y >= ny-2 && y <= ny+rowH+2)
+      return {idx:i, rowH: (rowH * r.height / cv.height)};
+  }
+  return null;
+}
+function setupRoll(){
+  const cv = $('roll');
+  cv.addEventListener('pointerdown', e=>{
+    if (!state.haveData) return;
+    const hit = rollNoteAt(e.clientX, e.clientY);
+    if (!hit) return;
+    roll.drag = {idx: hit.idx, y0: e.clientY, rowH: hit.rowH, shift: 0};
+    cv.setPointerCapture(e.pointerId);
+    cv.style.cursor = 'ns-resize';
+  });
+  cv.addEventListener('pointermove', e=>{
+    if (!roll.drag) return;
+    roll.drag.shift = Math.round((roll.drag.y0 - e.clientY)/roll.drag.rowH);
+    renderRoll(roll.drag.idx, roll.drag.shift);
+  });
+  const finish = e=>{
+    if (!roll.drag) return;
+    const {idx, shift} = roll.drag;
+    roll.drag = null;
+    cv.style.cursor = 'grab';
+    const ref = state.notes[idx] && state.notes[idx].ref;
+    const vn = ref !== undefined ? state.vnotes[ref] : null;
+    if (shift && vn){
+      // explicit user edit: pins both views to the dragged pitch
+      const cur = (state.pitchMode === 'meant' && !vn.override) ? vn.intent : vn.chroma;
+      const m = clamp(cur + shift, 40, 84);
+      vn.intent = m; vn.chroma = m; vn.midiF = m;
+      vn.movedCents = 0; vn.override = false;
+      pipeline();  // re-render staff + re-harmonize
+      return;
+    }
+    // plain click on a tick-marked note: offer "revert to as-sung" (toggle)
+    if (!shift && vn && state.pitchMode === 'meant' && vn.movedCents > 40){
+      vn.override = !vn.override;
+      track('note_reverted', vn.override ? 'literal' : 'intent');
+      const names = state.key && state.key.useFlats ? NAMES_FLAT : NAMES_SHARP;
+      const nm = m => names[((m%12)+12)%12] + (Math.floor(m/12)-1);
+      toast(vn.override
+        ? 'Note reverted to as-sung (' + nm(vn.chroma) + '). Click it again to re-apply the correction.'
+        : 'Correction re-applied (' + nm(vn.intent) + ').');
+      pipeline();
+      return;
+    }
+    renderRoll();
+  };
+  cv.addEventListener('pointerup', finish);
+  cv.addEventListener('pointercancel', finish);
+}
+
+/* ═══════════════════════════ CHORD CHIPS + ANATOMY ═══════════════════════════ */
+function posLabel(startBeats){
+  const bar = Math.floor(startBeats/4)+1;
+  const half = (startBeats%4) >= 2 ? 'b' : '';
+  return 'bar ' + bar + half;
+}
+function renderChips(){
+  const box = $('chordChips');
+  box.innerHTML = '';
+  state.chords.forEach((ch,i)=>{
+    const b = document.createElement('button');
+    b.className = 'chip' + (i===state.selChord ? ' sel' : '');
+    b.innerHTML = '<span class="sym">'+ch.symbol+'</span><span class="pos">'+posLabel(ch.start)+'</span>';
+    b.addEventListener('click', ()=>selectChord(i));
+    box.appendChild(b);
+  });
+}
+function buildKeyboard(){
+  const kb = $('kbd');
+  kb.innerHTML = '';
+  const whitePcs = [0,2,4,5,7,9,11];
+  const nWhite = 14; // C3..B4
+  const wW = 100/nWhite;
+  let wIdx = 0;
+  for (let m=48; m<=71; m++){
+    const pc = m%12;
+    if (whitePcs.includes(pc)){
+      const k = document.createElement('div');
+      k.className = 'wk'; k.dataset.midi = m;
+      k.style.left = (wIdx*wW)+'%'; k.style.width = wW+'%';
+      kb.appendChild(k);
+      wIdx++;
+    }
+  }
+  wIdx = 0;
+  for (let m=48; m<=71; m++){
+    const pc = m%12;
+    if (whitePcs.includes(pc)){ wIdx++; continue; }
+    const k = document.createElement('div');
+    k.className = 'bk'; k.dataset.midi = m;
+    k.style.left = (wIdx*wW - wW*0.3)+'%'; k.style.width = (wW*0.6)+'%';
+    kb.appendChild(k);
+  }
+}
+function selectChord(i){
+  state.selChord = i;
+  renderChips();
+  renderRoll();
+  const ch = state.chords[i];
+  const names = state.key && state.key.useFlats ? NAMES_FLAT : NAMES_SHARP;
+  const pcs = ch.spellPcs || ch.tones.map(t=>((t%12)+12)%12);
+  const spelled = pcs.map(pc=>names[pc]);
+  $('chordSpell').innerHTML = '<b>'+ch.symbol+'</b> = ' +
+    spelled.map(s=>'<span class="n">'+s+'</span>').join(' · ');
+  // light keyboard (theoretical spelling, stacked up from the root)
+  const lit = new Set((ch.spellPcs
+    ? QUAL[ch.quality].iv.map(iv=>{ let m = 48 + ch.rootPc + iv; while (m > 71) m -= 12; return m; })
+    : ch.tones).map(t=>{ let m=t; while(m<48)m+=12; while(m>71)m-=12; return m; }));
+  document.querySelectorAll('#kbd .wk, #kbd .bk').forEach(k=>{
+    k.classList.toggle('lit', lit.has(+k.dataset.midi));
+  });
+  // play it once
+  playChordPreview(ch);
+}
+function playChordPreview(ch){
+  const ctx = ensureCtx();
+  if (!ctx) return;
+  try{
+    const p = ctx.resume(); if (p && p.catch) p.catch(()=>{});
+    const instr = instrById($('selChInstr').value);
+    const go = ()=>{
+      const t = ctx.currentTime + 0.05;
+      ch.tones.forEach((m,i)=>playNote('ch', instr, m, t + i*0.02, 1.3, 0.55, {attack:0.02}));
+    };
+    if (instr.sf) Promise.all(ch.tones.map(m=>loadSample(instr.sf, m))).then(go, go);
+    else go();
+  }catch(e){}
+}
+
+/* ═══════════════════════════ PLAYBACK ═══════════════════════════ */
+const mix = {muteMel:false, soloMel:false, muteCh:false, soloCh:false};
+function audible(track){
+  const anySolo = mix.soloMel || mix.soloCh;
+  if (track==='mel') return anySolo ? mix.soloMel : !mix.muteMel;
+  // chords are recommendations: silent until "Add chords" is pressed (solo overrides)
+  return anySolo ? mix.soloCh : (!mix.muteCh && state.chordsOn);
+}
+function setPlaying(on){
+  audio.playing = on;
+  $('btnPlay').textContent = on ? '■ Stop' : '▶ Play';
+  if (on) track('play_started', state.chordsOn ? 'melody+chords' : 'melody');
+}
+let playToken = 0;
+async function togglePlay(){
+  if (audio.playing){ stopPlayback(); return; }
+  if (!state.haveData) return;
+  const ctx = ensureCtx();
+  if (!ctx){ toast('Web Audio is not available in this browser.', true); return; }
+  const token = ++playToken;
+  try{
+    const p = ctx.resume(); if (p && p.catch) p.catch(()=>{});
+    $('btnPlay').disabled = true;
+    try{ await preloadSamples(); }catch(e){}
+    $('btnPlay').disabled = false;
+    if (token !== playToken) return;               // user moved on while samples loaded
+    killAll(); clearTimeout(audio.stopTimer);
+    const spb = 60/state.bpm;
+    const t0 = ctx.currentTime + 0.15;
+    const style = STYLES[state.styleIdx];
+    const mi = instrById($('selMelInstr').value);
+    const ci = instrById($('selChInstr').value);
+    if (audible('mel')){
+      for (const n of state.notes){
+        const pos = ((n.start % 4) + 4) % 4;
+        const acc = pos < 0.01 ? 1.2 : (pos % 1 < 0.01 ? 1.08 : 1.0);   // downbeat accent
+        playNote('mel', mi, n.midi, t0 + n.start*spb, Math.max(0.08, n.dur*spb*0.95), 0.9*acc);
+      }
+    }
+    if (audible('ch')){
+      for (const ch of state.chords)
+        scheduleChord(ch, t0 + ch.start*spb, ch.dur*spb, ci, style, spb);
+    }
+    if ($('chkClick').checked){
+      for (let b=0;b<state.bars*4;b++) click(t0 + b*spb, b%4===0);
+    }
+    const totalSec = state.bars*4*spb;
+    setPlaying(true);
+    audio.stopTimer = setTimeout(()=>{ setPlaying(false); audio.active=[]; }, (totalSec+1.2)*1000);
+  }catch(e){
+    $('btnPlay').disabled = false;
+    setPlaying(false);
+    toast('Playback failed: ' + e.message, true);
+  }
+}
+function stopPlayback(){
+  killAll();
+  clearTimeout(audio.stopTimer);
+  setPlaying(false);
+}
+/* Melody-first: right after a take is processed, the melody auto-plays ONCE, solo —
+   the singer immediately hears "their melody created". Chords wait for "Add chords". */
+async function autoPlayMelody(){
+  if (!state.haveData || !state.notes.length) return;
+  const ctx = ensureCtx();
+  if (!ctx) return;
+  try{
+    const p = ctx.resume(); if (p && p.catch) p.catch(()=>{});
+    const mi = instrById($('selMelInstr').value);
+    if (mi.sf){
+      const st = $('instrStatus'); st.style.display = '';
+      try{ await Promise.all(state.notes.map(n=>loadSample(mi.sf, n.midi))); }catch(e){}
+      st.style.display = 'none';
+    }
+    killAll(); clearTimeout(audio.stopTimer);
+    const spb = 60/state.bpm;
+    const t0 = ctx.currentTime + 0.15;
+    for (const n of state.notes){
+      const pos = ((n.start % 4) + 4) % 4;
+      const acc = pos < 0.01 ? 1.2 : (pos % 1 < 0.01 ? 1.08 : 1.0);
+      playNote('mel', mi, n.midi, t0 + n.start*spb, Math.max(0.08, n.dur*spb*0.95), 0.9*acc);
+    }
+    setPlaying(true);
+    const totalSec = state.bars*4*spb;
+    audio.stopTimer = setTimeout(()=>{ setPlaying(false); audio.active=[]; }, (totalSec+1.2)*1000);
+  }catch(e){}
+}
+function addChords(){
+  if (state.chordsOn) return;
+  state.chordsOn = true;                       // remembered for the rest of the session
+  track('chords_added');
+  $('btnAddChords').style.display = 'none';
+  toast('Chords added — they now play under your melody.');
+  stopPlayback();
+  togglePlay();
+}
+
+/* ═══════════════ LIVE PITCH TRACE (drawn while recording) ═══════════════
+   Real-time YIN on the last ~85 ms of captured audio at ~13 fps: horizontal
+   note lanes with names, the live f0 line, and the current note in large text.
+   Helps the singer aim — they see their voice landing on lanes as they sing. */
+const live = {pts: [], lo: 50, hi: 74, t0: 0, rec0: 0, t1: 0, lastDet: 0, curName: ''};
+function liveReset(t0, rec0, t1){
+  live.pts = []; live.lo = 50; live.hi = 74;
+  live.t0 = t0; live.rec0 = rec0; live.t1 = t1;
+  live.lastDet = 0; live.curName = '';
+  $('liveTrace').style.display = '';
+  drawLive();
+}
+function liveDetect(chunks, sr, now){
+  if (now - live.lastDet < 0.075) return;        // ~13 fps
+  live.lastDet = now;
+  const NEED = 4096;
+  let got = 0; const parts = [];
+  for (let i=chunks.length-1; i>=0 && got<NEED; i--){ parts.unshift(chunks[i]); got += chunks[i].length; }
+  if (got < NEED) return;
+  const buf = new Float32Array(got);
+  let o = 0; for (const p of parts){ buf.set(p, o); o += p.length; }
+  const tail = buf.subarray(got-NEED);
+  const factor = Math.max(1, Math.round(sr/11025));
+  const d = decimate(tail, factor), dsr = sr/factor;
+  let e = 0; for (let i=0;i<d.length;i+=4) e += d[i]*d[i];
+  const rms = Math.sqrt(e/(d.length/4));
+  let midi = NaN;
+  if (rms > 0.006){
+    const r = yinFrame(d, dsr, Math.max(4, Math.floor(dsr/1050)), Math.floor(dsr/65));
+    if (r.conf > 0.5 && r.freq > 60 && r.freq < 1100) midi = freqToMidi(r.freq);
+  }
+  live.pts.push({t: now, midi});
+  if (!isNaN(midi)){
+    const mi = Math.round(midi);
+    live.curName = NAMES_SHARP[((mi%12)+12)%12] + (Math.floor(mi/12)-1);
+    live.lo = Math.min(live.lo, mi-2);
+    live.hi = Math.max(live.hi, mi+2);
+  }
+  drawLive();
+}
+function drawLive(){
+  const cv = $('liveTrace');
+  if (cv.style.display === 'none') return;
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.clearRect(0,0,W,H);
+  const lo = live.lo, hi = live.hi, rows = hi-lo+1, rowH = H/rows;
+  for (let m=lo; m<=hi; m++){
+    const y = H - (m-lo+1)*rowH;
+    const pc = ((m%12)+12)%12;
+    const black = pc===1||pc===3||pc===6||pc===8||pc===10;
+    c.fillStyle = black ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.030)';
+    c.fillRect(0, y, W, rowH);
+    c.strokeStyle = pc===0 ? 'rgba(142,160,186,0.45)' : 'rgba(142,160,186,0.10)';
+    c.beginPath(); c.moveTo(0, y+rowH); c.lineTo(W, y+rowH); c.stroke();
+    if (rowH >= 8 || pc === 0){
+      c.fillStyle = black ? 'rgba(142,160,186,0.55)' : 'rgba(142,160,186,0.9)';
+      c.font = '9px Inter, sans-serif';
+      c.fillText(NAMES_SHARP[pc] + (Math.floor(m/12)-1), 4, y + rowH - 1.5);
+    }
+  }
+  const x = t => (t - live.t0)/Math.max(0.001, live.t1 - live.t0) * W;
+  const xr = x(live.rec0);
+  c.fillStyle = 'rgba(245,165,36,0.07)';
+  c.fillRect(0, 0, Math.max(0, xr), H);
+  c.strokeStyle = 'rgba(245,165,36,0.6)';
+  c.beginPath(); c.moveTo(xr, 0); c.lineTo(xr, H); c.stroke();
+  c.fillStyle = 'rgba(245,165,36,0.9)'; c.font = '10px Inter, sans-serif';
+  c.fillText('count-in', 6, 12);
+  c.strokeStyle = '#4ade80'; c.lineWidth = 2;
+  c.beginPath();
+  let pen = false;
+  for (const p of live.pts){
+    if (isNaN(p.midi)){ pen = false; continue; }
+    const px = x(p.t), py = H - (p.midi - lo + 0.5)*rowH;
+    if (!pen){ c.moveTo(px, py); pen = true; }
+    else c.lineTo(px, py);
+  }
+  c.stroke();
+  c.lineWidth = 1;
+  if (live.curName){
+    c.fillStyle = '#4ade80'; c.font = '800 34px Inter, sans-serif';
+    c.textAlign = 'right';
+    c.fillText(live.curName, W-14, 44);
+    c.textAlign = 'left';
+  }
+}
+
+/* ═══════════════════════════ RECORDING ═══════════════════════════ */
+const rec = {busy:false, raf:0};
+async function startRecording(){
+  if (rec.busy) return;
+  track('record_started');
+  stopPlayback();
+  const ctx = ensureCtx();
+  if (!ctx){ toast('Web Audio is not available in this browser.', true); return; }
+  try{ await ctx.resume(); }catch(e){}
+  let stream;
+  try{
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no mediaDevices');
+    // Music-grade capture: voice processing (NS/AGC/AEC) is built for speech — it
+    // suppresses sustained sung tones after silence and flattens the articulation
+    // dips the segmenter listens for. Headphone monitoring means click bleed is
+    // not a concern, so all three are off.
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}
+    });
+  }catch(e){
+    toast('Microphone unavailable or permission denied — press “Try demo melody” instead to see the whole flow.', true);
+    return;
+  }
+  rec.busy = true;
+  const btn = $('btnRecord');
+  btn.classList.add('rec-live'); btn.textContent = '● Recording…'; btn.disabled = true;
+  $('btnDemo').disabled = true;
+  const bpm = state.bpm, bars = state.bars;
+  const spb = 60/bpm, barDur = spb*4;
+  const startT = ctx.currentTime + 0.25;
+  const recStart = startT + barDur;            // 1-bar count-in
+  const recEnd = recStart + bars*barDur;
+  liveReset(startT, recStart, recEnd);
+  for (let i=0; i<(bars+1)*4; i++) click(startT + i*spb, i%4===0);
+  const src = ctx.createMediaStreamSource(stream);
+  // 1024-sample buffer: the capture-start timestamp (firstTime) is estimated from
+  // the first callback, so a smaller buffer = tighter alignment to the click grid.
+  const proc = ctx.createScriptProcessor(1024, 1, 1);
+  const zero = ctx.createGain(); zero.gain.value = 0;
+  const chunks = [];
+  let firstTime = -1, level = 0;
+  proc.onaudioprocess = e=>{
+    const d = e.inputBuffer.getChannelData(0);
+    if (firstTime < 0) firstTime = ctx.currentTime - e.inputBuffer.duration;
+    chunks.push(new Float32Array(d));
+    let s = 0;
+    for (let i=0;i<d.length;i+=16){ const a = Math.abs(d[i]); if (a>s) s=a; }
+    level = s;
+  };
+  src.connect(proc); proc.connect(zero); zero.connect(ctx.destination);
+  const dots = document.querySelectorAll('#beatDots .bdot');
+  const status = $('recStatus'), meter = $('meterFill');
+  function frame(){
+    const t = ctx.currentTime;
+    meter.style.width = Math.min(100, level*160) + '%';
+    liveDetect(chunks, ctx.sampleRate, t);
+    const beatIdx = Math.max(0, Math.floor((t-startT)/spb));
+    dots.forEach((d,i)=>{
+      d.classList.toggle('on', i === beatIdx%4);
+      d.classList.toggle('downbeat', i===0);
+    });
+    if (t < recStart){
+      status.textContent = 'Count-in… ' + (4 - Math.floor((t-startT)/spb));
+    } else if (t < recEnd){
+      status.textContent = 'Recording — bar ' + (Math.floor((t-recStart)/barDur)+1) + ' of ' + bars;
+    } else {
+      finish(); return;
+    }
+    rec.raf = requestAnimationFrame(frame);
+  }
+  frame();
+  function finish(){
+    cancelAnimationFrame(rec.raf);
+    try{ proc.disconnect(); src.disconnect(); zero.disconnect(); }catch(e){}
+    proc.onaudioprocess = null;
+    stream.getTracks().forEach(tr=>tr.stop());
+    dots.forEach(d=>d.classList.remove('on'));
+    meter.style.width = '0%';
+    status.textContent = 'Analyzing…';
+    btn.classList.remove('rec-live'); btn.textContent = '● Record'; btn.disabled = false;
+    $('btnDemo').disabled = false;
+    rec.busy = false;
+    setTimeout(()=>{
+      const sr = ctx.sampleRate;
+      const total = chunks.reduce((a,c)=>a+c.length, 0);
+      const buf = new Float32Array(total);
+      let o = 0; for (const c of chunks){ buf.set(c, o); o += c.length; }
+      const s0 = clamp(Math.round((recStart-firstTime)*sr), 0, total);
+      const s1 = clamp(Math.round((recEnd-firstTime)*sr), 0, total);
+      state.sourceType = 'Microphone recording';
+      const n = ingestRecording(buf.subarray(s0, s1), sr);   // intent pipeline + melody auto-play
+      if (!n){
+        status.textContent = 'Ready — you’ll get a 1-bar count-in on the click.';
+        toast('No clear pitch detected — sing louder / closer to the mic, or press “Try demo melody”.', true);
+        return;
+      }
+      updateDisclosure();
+      status.textContent = 'Done — ' + n + ' notes. Playing your melody…';
+    }, 30);
+  }
+}
+
+/* ═══════════════════════════ DEMO MELODY ═══════════════════════════ */
+function runDemo(){
+  stopPlayback();
+  state.sourceType = 'Synthetic demo';
+  track('demo_started');
+  // A reproducible four-bar G-major fixture with seeded timing jitter and two
+  // disclosed synthetic pitch deviations. It enters after pitch detection so
+  // the review, correction, arrangement, playback, and export paths are real.
+  state.bars = 4; $('selBars').value = '4';
+  let demoSeed = 2749;
+  const rand = ()=>{
+    demoSeed = (demoSeed * 1664525 + 1013904223) >>> 0;
+    return demoSeed / 4294967296;
+  };
+  const j = () => (rand()-0.5)*0.11;   // ±.055 beat jitter — recovered by the quantizer
+  const seq = [ // [beat, durBeats, midi]
+    [0,   1,   67],[1,  0.5, 69],[1.5,0.5, 71],[2,  1,   74],[3,  1,   71],
+    [4,   1,   72],[5,  0.5, 71],[5.5,0.5, 69],[6,  2,   71],
+    [8,   1,   69],[9,  0.5, 72],[9.5,0.5, 71],[10, 1,   69],[11, 1,   66],
+    [12,  2.5, 67],[14.75,0.75, 62],[15.5,0.5,67],
+  ];
+  // Offsets cross a chromatic boundary, letting the demo compare and reverse
+  // two visible "What I sang" → "What I meant" corrections.
+  const syntheticOffsets = new Map([[2, -0.56], [13, 0.55]]);
+  state.vnotes = seq.map(([s,d,m], idx)=>{
+    const start = Math.max(0, s + j()), dur = Math.max(0.15, d + j());
+    const midiF = m + (syntheticOffsets.get(idx) || 0);
+    const chroma = Math.round(midiF);
+    return {start, dur, midiF, chroma, intent: m,
+            conf: syntheticOffsets.has(idx) ? 0.62 : 0.98, octLow: false,
+            movedCents: Math.abs((m-midiF)*100), override: false};
+  });
+  state.tuning = {offsetCents: 0, driftCents: 0};
+  state.haveData = true;
+  $('recStatus').textContent = 'Demo melody loaded — no mic needed.';
+  pipeline();
+  updateDisclosure();
+  autoPlayMelody();
+  toast('Synthetic demo loaded — same review, arrangement, playback, and export path as a recording.');
+}
+
+/* ═══════════════════════════ MIDI EXPORT ═══════════════════════════ */
+function vlq(n){
+  n = Math.max(0, Math.round(n));
+  const b = [n & 0x7f];
+  while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80);
+  return b;
+}
+function str4(s){ return [...s].map(c=>c.charCodeAt(0)); }
+function u32(n){ return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]; }
+function u16(n){ return [(n>>>8)&255,n&255]; }
+function buildTrack(events){
+  events.sort((a,b)=>a.tick-b.tick || a.ord-b.ord);
+  const bytes = [];
+  let last = 0;
+  for (const ev of events){
+    bytes.push(...vlq(ev.tick-last), ...ev.data);
+    last = ev.tick;
+  }
+  bytes.push(...vlq(0), 0xFF, 0x2F, 0x00);
+  return [...str4('MTrk'), ...u32(bytes.length), ...bytes];
+}
+function buildMidiBytes(melodyOnly){
+  const TPQ = 480;
+  const tick = beats => Math.round(beats*TPQ);
+  const uspq = Math.round(60000000/state.bpm);
+  // Track 0: tempo/meta + melody (same tempo map in both export flavours)
+  const t0 = [];
+  t0.push({tick:0, ord:0, data:[0xFF,0x51,0x03,(uspq>>16)&255,(uspq>>8)&255,uspq&255]});
+  t0.push({tick:0, ord:1, data:[0xFF,0x58,0x04,4,2,24,8]});
+  t0.push({tick:0, ord:2, data:[0xFF,0x03,...vlq(6),...str4('Melody')]});
+  t0.push({tick:0, ord:3, data:[0xC0, instrById($('selMelInstr').value).prog]});
+  for (const n of state.snapped){
+    t0.push({tick:tick(n.start),        ord:5, data:[0x90, n.midi, 92]});
+    t0.push({tick:tick(n.start+n.dur),  ord:4, data:[0x80, n.midi, 0]});
+  }
+  if (melodyOnly){
+    const header = [...str4('MThd'), ...u32(6), ...u16(1), ...u16(1), ...u16(TPQ)];
+    return new Uint8Array([...header, ...buildTrack(t0)]);
+  }
+  // Track 1: chords
+  const prog = instrById($('selChInstr').value).prog;
+  const t1 = [];
+  t1.push({tick:0, ord:0, data:[0xFF,0x03,...vlq(6),...str4('Chords')]});
+  t1.push({tick:0, ord:1, data:[0xC1, prog]});
+  for (const ch of state.chords){
+    for (const m of ch.tones){
+      t1.push({tick:tick(ch.start),        ord:5, data:[0x91, m, 68]});
+      t1.push({tick:tick(ch.start+ch.dur), ord:4, data:[0x81, m, 0]});
+    }
+  }
+  const header = [...str4('MThd'), ...u32(6), ...u16(1), ...u16(2), ...u16(TPQ)];
+  return new Uint8Array([...header, ...buildTrack(t0), ...buildTrack(t1)]);
+}
+function download(name, blob){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+function downloadMidi(){
+  if (!state.haveData) return;
+  const bytes = buildMidiBytes(false);
+  download(PRODUCT_SLUG + '.mid', new Blob([bytes], {type:'audio/midi'}));
+  track('export_clicked','full-midi');
+  toast('MIDI exported — 2 tracks (melody + chords) at ' + state.bpm + ' BPM.');
+}
+function downloadMelodyMidi(){
+  if (!state.haveData) return;
+  const bytes = buildMidiBytes(true);
+  download(PRODUCT_SLUG + '-melody.mid', new Blob([bytes], {type:'audio/midi'}));
+  track('export_clicked','melody-midi');
+  toast('Melody-only MIDI exported (1 track) at ' + state.bpm + ' BPM.');
+}
+
+/* ═══════════════════════════ MUSICXML EXPORT ═══════════════════════════ */
+const XML_TYPE = {1:'16th',2:'eighth',3:'eighth',4:'quarter',6:'quarter',8:'half',12:'half',16:'whole'};
+function xmlPitch(midi, useFlats){
+  const names = useFlats ? NAMES_FLAT : NAMES_SHARP;
+  const nm = names[((midi%12)+12)%12];
+  const step = nm[0];
+  const alter = nm.length>1 ? (nm[1]==='#' ? 1 : -1) : 0;
+  const octave = Math.floor(midi/12)-1;
+  return {step, alter, octave};
+}
+function buildMusicXML(){
+  const bars = state.bars, key = state.key;
+  const perBar = measureEvents(state.snapped, bars);
+  let m = '';
+  for (let b=0;b<bars;b++){
+    m += '    <measure number="'+(b+1)+'">\n';
+    if (b===0){
+      m += '      <attributes>\n        <divisions>4</divisions>\n'
+        +  '        <key><fifths>'+key.fifths+'</fifths><mode>'+key.mode+'</mode></key>\n'
+        +  '        <time><beats>4</beats><beat-type>4</beat-type></time>\n'
+        +  '        <clef><sign>G</sign><line>2</line></clef>\n      </attributes>\n';
+    }
+    for (const piece of perBar[b]){
+      const dot = VEX_DOT[piece.six] ? '<dot/>' : '';
+      if (piece.rest){
+        m += '      <note><rest/><duration>'+piece.six+'</duration><type>'+XML_TYPE[piece.six]+'</type>'+dot+'</note>\n';
+      } else {
+        const p = xmlPitch(piece.midi, key.useFlats);
+        const tie = piece.tieToNext ? '<tie type="start"/>' : '';
+        const tieN = piece.tieToNext ? '<notations><tied type="start"/></notations>' : '';
+        m += '      <note><pitch><step>'+p.step+'</step>'
+          +  (p.alter ? '<alter>'+p.alter+'</alter>' : '')
+          +  '<octave>'+p.octave+'</octave></pitch>'
+          +  '<duration>'+piece.six+'</duration>'+tie+'<type>'+XML_TYPE[piece.six]+'</type>'+dot+tieN+'</note>\n';
+      }
+    }
+    m += '    </measure>\n';
+  }
+  return '<?xml version="1.0" encoding="UTF-8"?>\n'
+    + '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n'
+    + '<score-partwise version="3.1">\n'
+    + '  <work><work-title>'+PRODUCT_NAME+' sketch ('+(key?key.name:'')+')</work-title></work>\n'
+    + '  <part-list><score-part id="P1"><part-name>Melody</part-name></score-part></part-list>\n'
+    + '  <part id="P1">\n' + m + '  </part>\n</score-partwise>\n';
+}
+function downloadXml(){
+  if (!state.haveData) return;
+  download(PRODUCT_SLUG + '.musicxml', new Blob([buildMusicXML()], {type:'application/vnd.recordare.musicxml+xml'}));
+  track('export_clicked','musicxml');
+  toast('MusicXML exported (melody, 1 part).');
+}
+
+/* ═══════════════════════════ PIPELINE + RENDER ═══════════════════════════ */
+/* Build the active rawNotes view from the canonical vnotes + pitch mode.
+   'meant' = intent-snapped pitches (per-note overrides revert to as-sung);
+   'sang'  = literal chromatic rounding of the tuning-corrected pitch. */
+function syncRaw(){
+  if (!state.vnotes.length) return;
+  state.rawNotes = state.vnotes.map(n=>({
+    start: n.start, dur: n.dur,
+    midi: (state.pitchMode === 'meant' && !n.override) ? n.intent : n.chroma,
+  }));
+}
+function pipeline(){
+  if (!state.haveData) return;
+  syncRaw();
+  const s = state.qStrength/100;
+  state.notes = quantizeNotes(state.rawNotes, s, state.bars);
+  state.snapped = fullySnap(state.rawNotes, state.bars);
+  if (!state.snapped.length){ toast('All notes were filtered out — try again.', true); return; }
+  state.key = detectKey(state.snapped);
+  state.chords = harmonize(state.snapped, state.key, STYLES[state.styleIdx], state.bars);
+  if (state.selChord >= state.chords.length) state.selChord = -1;
+  renderAll();
+}
+function renderAll(){
+  $('reviewEmpty').style.display = state.haveData ? 'none' : '';
+  $('reviewBody').style.display = state.haveData ? '' : 'none';
+  ['btnPlay','btnMidi','btnMidiMel','btnXml'].forEach(id=>$(id).disabled = !state.haveData);
+  $('nav2').classList.toggle('active', state.haveData);
+  $('nav3').classList.toggle('active', state.haveData);
+  $('btnAddChords').style.display = (state.haveData && !state.chordsOn) ? '' : 'none';
+  $('pmMeant').classList.toggle('toggled', state.pitchMode === 'meant');
+  $('pmSang').classList.toggle('toggled', state.pitchMode === 'sang');
+  if (!state.haveData) return;
+  $('keyBadge').textContent = '♪ Key: ' + state.key.name;
+  const tb = $('tuneBadge');
+  if (state.tuning && (Math.abs(state.tuning.offsetCents) >= 3 || Math.abs(state.tuning.driftCents) >= 3)){
+    const o = state.tuning.offsetCents, d = state.tuning.driftCents;
+    tb.textContent = 'Tuned ' + (o > 0 ? '−' : '+') + Math.abs(o) + '¢' +
+      (Math.abs(d) >= 3 ? ' · drift ' + (d > 0 ? '−' : '+') + Math.abs(d) + '¢' : '');
+    tb.style.display = '';
+  } else tb.style.display = 'none';
+  $('styleName').textContent = STYLES[state.styleIdx].name + ' — ' + STYLES[state.styleIdx].desc;
+  updateDisclosure();
+  renderChips();
+  renderStaff();
+  renderRoll();
+}
+
+/* ═══════════════════════════ WIRING ═══════════════════════════ */
+function setPitchMode(m){
+  if (m !== 'meant' && m !== 'sang') return;
+  if (state.pitchMode === m) return;
+  state.pitchMode = m;
+  $('pmMeant').setAttribute('aria-pressed', String(m === 'meant'));
+  $('pmSang').setAttribute('aria-pressed', String(m === 'sang'));
+  track('pitch_mode_changed', m);
+  if (state.haveData){
+    pipeline();   // key, chords, staff, piano-roll and all exports follow the mode
+    toast(m === 'meant'
+      ? 'Showing what you meant — wobbly notes snapped to the intended melody.'
+      : 'Showing what you sang — literal transcription, tuning-corrected only.');
+  } else renderAll();
+}
+function init(){
+  // branding in one place: title, header (name + tagline), footer
+  document.title = PRODUCT_NAME + ' — Prototype';
+  const h1 = $('prodTitle');
+  h1.textContent = PRODUCT_NAME;
+  const dot = document.createElement('span'); dot.className = 'dot'; dot.textContent = '.';
+  h1.appendChild(dot);
+  $('prodTagline').textContent = PRODUCT_TAGLINE;
+  $('prodFooter').textContent = PRODUCT_NAME + ' — Prototype · Maximiliano Olivares · 2026';
+  // instrument selectors (melody defaults to Grand Piano, chords to Rhodes)
+  const fillInstr = (sel, def)=>{
+    INSTRUMENTS.forEach(ins=>{
+      const o = document.createElement('option');
+      o.value = ins.id; o.textContent = ins.name;
+      if (ins.id === def) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', ()=>{ if (state.haveData) preloadSamples().catch(()=>{}); });
+  };
+  fillInstr($('selMelInstr'), 'grand');
+  fillInstr($('selChInstr'), 'rhodes');
+  const selBpm = $('selBpm');
+  for (let b=60;b<=140;b+=5){
+    const o = document.createElement('option');
+    o.value = b; o.textContent = b + ' bpm';
+    if (b===90) o.selected = true;
+    selBpm.appendChild(o);
+  }
+  selBpm.addEventListener('change', ()=>{ state.bpm = +selBpm.value; });
+  $('selBars').addEventListener('change', e=>{
+    state.bars = +e.target.value;
+    if (state.haveData){
+      // keep notes that still fit
+      state.vnotes = state.vnotes.filter(n=>n.start < state.bars*4);
+      if (state.vnotes.length) pipeline();
+      else { state.haveData=false; renderAll(); }
+    }
+  });
+  $('btnRecord').addEventListener('click', startRecording);
+  $('btnDemo').addEventListener('click', runDemo);
+  $('btnReharm').addEventListener('click', ()=>{
+    state.styleIdx = (state.styleIdx+1) % STYLES.length;
+    track('reharmonized', STYLES[state.styleIdx].id);
+    pipeline();
+  });
+  $('qStrength').addEventListener('input', e=>{
+    state.qStrength = +e.target.value;
+    $('qOut').textContent = state.qStrength + '%';
+    if (state.haveData){ state.notes = quantizeNotes(state.rawNotes, state.qStrength/100, state.bars); renderRoll(); }
+  });
+  $('btnPlay').addEventListener('click', togglePlay);
+  $('btnAddChords').addEventListener('click', addChords);
+  $('btnMidi').addEventListener('click', downloadMidi);
+  $('btnMidiMel').addEventListener('click', downloadMelodyMidi);
+  $('btnXml').addEventListener('click', downloadXml);
+  $('pmMeant').addEventListener('click', ()=>setPitchMode('meant'));
+  $('pmSang').addEventListener('click', ()=>setPitchMode('sang'));
+  const wireToggle = (id, key)=>{
+    $(id).addEventListener('click', ()=>{
+      mix[key] = !mix[key];
+      $(id).classList.toggle('toggled', mix[key]);
+      $(id).setAttribute('aria-pressed', String(mix[key]));
+    });
+  };
+  wireToggle('muteMel','muteMel'); wireToggle('soloMel','soloMel');
+  wireToggle('muteCh','muteCh');   wireToggle('soloCh','soloCh');
+  buildKeyboard();
+  setupRoll();
+  const evidencePanel=$('evidencePanel');
+  const closeEvidence=()=>{evidencePanel.classList.remove('open');evidencePanel.setAttribute('aria-hidden','true');evidencePanel.hidden=true;};
+  $('evidenceBtn').addEventListener('click',()=>{
+    track('evidence_opened'); updateEvidence(); evidencePanel.hidden=false; evidencePanel.classList.add('open');
+    evidencePanel.setAttribute('aria-hidden','false'); $('evidenceClose').focus();
+  });
+  $('evidenceClose').addEventListener('click',closeEvidence);
+  window.addEventListener('keydown',e=>{if(e.key==='Escape')closeEvidence();});
+}
+init();
+
+/* Test hooks (used by the automated smoke/stress tests; harmless in production). */
+window.HTS = {
+  state, pipeline, runDemo, buildMidiBytes, buildMusicXML,
+  detectPitchTrack, detectNotes: detectNotesLegacy, detectNotesLegacy,
+  analyzeBuffer, ingestRecording, intentSnap, tuneTrack, segmentVocal,
+  setPitchMode, addChords, autoPlayMelody, live,
+  yinFrame, freqToMidi, sampler, INSTRUMENTS, preloadSamples, voiceChords,
+  PRODUCT_NAME, PRODUCT_TAGLINE, PRODUCT_SLUG,
+  version: '3.0.0',
+};
+})();
+</script>
+</body>
+</html>

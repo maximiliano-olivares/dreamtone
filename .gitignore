@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+tests/node_modules/
+tests/artifacts/
+*.log
+private/
+media/source/
+media/working/
