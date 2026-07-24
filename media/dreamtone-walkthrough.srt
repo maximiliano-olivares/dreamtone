@@ -1,0 +1,62 @@
+1
+00:00:00,000 --> 00:00:05,005
+Creators can often sing a melody
+before they can formalize it.
+
+2
+00:00:05,005 --> 00:00:09,100
+DreamTone turns that intent
+into an editable musical sketch.
+
+3
+00:00:09,100 --> 00:00:11,830
+This reliable demo is explicitly synthetic.
+
+4
+00:00:11,830 --> 00:00:21,840
+It enters after pitch detection and exercises the real review,
+correction, arrangement, playback, and export path without pretending to prove user accuracy.
+
+5
+00:00:21,840 --> 00:00:26,390
+DreamTone preserves both
+What I sang and What I meant.
+
+6
+00:00:26,390 --> 00:00:30,485
+Two controlled pitch deviations
+make the system's interpretation visible.
+
+7
+00:00:30,485 --> 00:00:38,220
+A creator can compare the versions and click a corrected note
+to reject, or reapply, the suggestion.
+
+8
+00:00:38,220 --> 00:00:42,770
+Harmony is opt-in, so accompaniment
+cannot hide a weak transcription.
+
+9
+00:00:42,770 --> 00:00:48,685
+Add chords, change the harmonic direction,
+and move between Grand Piano and Rhodes.
+
+10
+00:00:48,685 --> 00:00:53,690
+The result stays portable as melody MIDI,
+full MIDI, or MusicXML.
+
+11
+00:00:53,690 --> 00:01:05,520
+The Evidence Lens shows source, correction count, confidence, tuning, style, and local events,
+while separating synthetic regression proof from the diverse, consented singer testing still required.
+
+12
+00:01:05,520 --> 00:01:12,800
+DreamTone is supporting creator-AI proof: uncertain inference,
+visible correction, user control, and an honest validation plan.
+
+13
+00:01:12,800 --> 00:01:16,434
+Try the live demo from the GitHub repository.
