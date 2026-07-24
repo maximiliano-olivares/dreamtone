@@ -2,6 +2,10 @@
 
 **Hum it. See it. Hear it. Keep it.**
 
+[Launch the live demo](https://maximiliano-olivares.github.io/dreamtone/) ·
+[Read the product decisions](docs/decisions.md) ·
+[Review the validation evidence](docs/qa.md)
+
 DreamTone is a creator-AI prototype that turns a vocal idea into an editable
 melody and harmonic sketch. Its core product decision is to preserve both
 `What I sang` and `What I meant` so uncertain audio inference stays visible,
@@ -69,7 +73,12 @@ synthetic-data boundary.
 
 ![DreamTone Evidence Lens showing the synthetic source and correction evidence](media/screenshots/dreamtone-evidence-lens.jpg)
 
-## Try it locally
+## Try it
+
+Use the [public GitHub Pages demo](https://maximiliano-olivares.github.io/dreamtone/)
+and choose **Try demo melody** for the reliable portfolio path.
+
+To run the same experience locally:
 
 ```bash
 npm run serve

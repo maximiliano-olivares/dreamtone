@@ -14,6 +14,17 @@
 The release suite completed with zero console errors, page errors, or failed
 requests.
 
+## Public deployment
+
+- GitHub Actions passed the deterministic release suite on Ubuntu 24.04,
+  Node.js 24, and Google Chrome 150.
+- GitHub Pages deployed the audited `main` commit at
+  <https://maximiliano-olivares.github.io/dreamtone/>.
+- An anonymous browser session verified the seeded 17-note demo, two visible
+  corrections, literal/corrected comparison, note reversal, notation,
+  MIDI/MusicXML generation, and Evidence Lens with zero console, page, request,
+  or HTTP errors.
+
 ## Diagnostic contract
 
 | Suite | Latest result | Interpretation |
